@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is a QGIS-based electrical wiring documentation project for a house. It uses GeoJSON data layers overlaid on floor plan images to document electrical fixtures, switches, panels, and cable runs.
 
-**QGIS Version:** 3.44.x (Solothurn release)
+**QGIS Version:** 4.4.x (Auckland release). Note: `apply_static_styles.py` and `generate_maps.py` still import PyQt5 and have not been verified on QGIS 4 (Qt6).
 
 ## Architecture
 
@@ -30,7 +30,7 @@ This is a QGIS-based electrical wiring documentation project for a house. It use
 - `scripts/recreate_layers.py` - Recreates vector layers from GeoJSON
 
 **Standalone Python:**
-- `scripts/generate_circuit_csv.py` - Generates CSV of circuits with panel labels from fixtures data
+- `scripts/generate_circuit_csv.py` - Generates CSV of circuits with panel labels from fixtures and subpanels
 
 ### Icons
 SVG electrical symbols are stored in `DOTqgis/icons/`. Path configured via `ICON_DIR` in `apply_static_styles.py`.
@@ -48,7 +48,7 @@ Outputs to `exports/floor_basement.pdf`, `exports/floor_1.pdf`, `exports/floor_2
 ```bash
 python scripts/generate_circuit_csv.py
 ```
-Outputs `exports/circuits.csv` with circuit_id and associated panel_labels (outlets and lights only).
+Outputs `exports/circuits.csv` with circuit_id and associated panel_labels (outlets, lights, junctions, fans, and subpanels fed from a circuit).
 
 ### Apply/reapply styles
 In QGIS Python Console, run `scripts/apply_static_styles.py`

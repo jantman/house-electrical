@@ -4,7 +4,7 @@ This guide walks you through creating a new QGIS project using static colors by 
 robust styling scripts, and simple per-circuit filtering.
 
 ## Prerequisites
-- QGIS 3.44.x on Linux
+- QGIS 4.4.x on Linux
 - Your floorplan images (PNG recommended). If they are not georeferenced, use the world file helper below.
 - Your SVG icon folder (the electrical symbols you already have).
 

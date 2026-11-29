@@ -1,6 +1,6 @@
 # house-electrical
 
-Wiring diagrams for my house using [QGIS](https://qgis.org/). Currently using `3.44.4-Solothurn` release.
+Wiring diagrams for my house using [QGIS](https://qgis.org/). Currently using `4.4.0-Auckland` release.
 
 See also: https://github.com/jantman/my-house
 
@@ -96,7 +96,7 @@ This outputs `exports/circuits.csv` with columns:
 - `circuit_id`: The circuit identifier
 - `panel_labels`: Comma-separated list of unique panel labels for devices on that circuit
 
-Only electrical device types (`outlet`, `light`, `junction`, `fan`) are included. You can optionally specify a different output path as an argument.
+Only electrical device types (`outlet`, `light`, `junction`, `fan`) are included, plus any panel with a `circuit_id` (e.g. the garage subpanel on `5/7`, labeled from its `notes`). You can optionally specify a different output path as an argument.
 
 ## 6) Color Legend (static)
 - Outlets/receptacles: **Red**

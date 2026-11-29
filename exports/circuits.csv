@@ -1,6 +1,7 @@
 circuit_id,panel_labels
 1/3,Dryer
 2/4,Oven
+5/7,Garage Subpanel
 6/8,Outside AC units
 9A,"Kitchen cabinet light right of sink, Kitchen counter GFCI right of sink, Kitchen fridge"
 9B,Whole House Fan
@@ -28,12 +29,11 @@ circuit_id,panel_labels
 27,Garage door opener
 28A,"Flood light outside basement door, eShop workbench outlet"
 28B,Metal shop back wall outlets
-29,Downstairs MBR recessed TV outlet
-29A,"29A junction box, Basement HVAC condensate outlet, Basement HVAC room GFCI outlet for Atmo, Door room pegboard wall outlets, Downstairs MBR bath vanity end outlet, Metal shop shop vac outlet, Outlet behind hot water heater"
+29A,"29A junction box, Basement HVAC condensate outlet, Basement HVAC room GFCI outlet for Atmo, Door room pegboard wall outlets, DownMBR vanity outlet, Downstairs MBR bath vanity end outlet, Downstairs MBR recessed TV outlet, Metal shop shop vac outlet, Outlet behind hot water heater"
 29B/31A,50A outlet below panel
 31B,"Server/alarm outlet under basement stairs, light under basement stairs"
+G1/G3,Garage Heater
 G2/G4,Welder
-G5/7,Garage Heater
 G6,Air Compressor
 G7,Garage Outlets near Panel
-G8,
+G8,AC/Freezer Quad Box

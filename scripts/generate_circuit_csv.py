@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Generate a CSV listing of circuits from fixtures.geojson.
+Generate a CSV listing of circuits from fixtures.geojson and panels.geojson.
 
-Filters to electrical device types (outlet, light, junction, fan) and outputs a CSV with:
+Filters fixtures to electrical device types (outlet, light, junction, fan) and also
+includes panels fed from a circuit (e.g. the garage subpanel on 5/7). Outputs a CSV with:
 - circuit_id: The circuit identifier
 - panel_labels: Comma-separated list of unique panel_label values for that circuit
 
@@ -22,6 +23,7 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).parent
 PROJECT_DIR = SCRIPT_DIR.parent
 FIXTURES_PATH = PROJECT_DIR / "data" / "fixtures.geojson"
+PANELS_PATH = PROJECT_DIR / "data" / "panels.geojson"
 DEFAULT_OUTPUT = PROJECT_DIR / "exports" / "circuits.csv"
 
 # Device types to include (all electrical devices)
@@ -87,6 +89,21 @@ def main():
             circuits[circuit_id].add(panel_label)
         else:
             # Ensure circuit appears even if no panel_label
+            circuits[circuit_id]
+
+    # Panels fed from a circuit (subpanels); they have no panel_label, so use
+    # notes, falling back to location or id
+    with open(PANELS_PATH) as f:
+        panels: dict = json.load(f)
+    for feature in panels.get("features", []):
+        props: dict = feature.get("properties", {})
+        circuit_id: str | None = props.get("circuit_id")
+        if not circuit_id:
+            continue
+        label: str | None = props.get("notes") or props.get("location") or props.get("id")
+        if label:
+            circuits[circuit_id].add(label)
+        else:
             circuits[circuit_id]
 
     # Sort circuits: panel grouping with natural numeric order
