@@ -266,16 +266,17 @@ def style_switches():
 
 # A plate's jacks share one location; only the jack with the lowest id in each
 # plate draws, with an icon chosen by how many jacks share the plate.
-LAN_PLATE_LEADER = "\"id\" = minimum(\"id\", group_by:=\"plate\")"
-LAN_PLATE_COUNT = "count(\"id\", group_by:=\"plate\")"
+LAN_PLATE_LEADER: str = "\"id\" = minimum(\"id\", group_by:=\"plate\")"
+LAN_PLATE_COUNT: str = "count(\"id\", group_by:=\"plate\")"
 
-def style_lan():
+def style_lan() -> None:
     v = L('lan')
     if not v:
         print("lan layer not found"); return
     root = QgsRuleBasedRenderer.Rule(None)
 
-    def add(label, filt, color_key, svg, svg_size_mm=4.6, badge_size_mm=7.0):
+    def add(label: str, filt: str, color_key: str, svg: str,
+            svg_size_mm: float = 4.6, badge_size_mm: float = 7.0) -> None:
         sym = badge_plus_svg(COL[color_key], svg, svg_size_mm, badge_size_mm)
         r = QgsRuleBasedRenderer.Rule(sym); r.setLabel(label); r.setFilterExpression(filt)
         root.appendChild(r)
@@ -349,8 +350,8 @@ def style_runs():
     print("runs: styled.")
 
 # Circuit focus helpers
-TARGET_LAYERS = ["fixtures","switches","panels","runs","lan"]
-def focus_circuit(circuit_id: str):
+TARGET_LAYERS: list[str] = ["fixtures","switches","panels","runs","lan"]
+def focus_circuit(circuit_id: str) -> None:
     """Show only one breaker circuit (e.g. '14') or one LAN cable/plate (e.g. 'D1-5')."""
     for name in TARGET_LAYERS:
         v = L(name)
@@ -361,7 +362,7 @@ def focus_circuit(circuit_id: str):
             v.setSubsetString(f"\"circuit_id\" = '{circuit_id}'")
     print(f"Filtered to circuit_id = {circuit_id}")
 
-def clear_circuit_focus():
+def clear_circuit_focus() -> None:
     for name in TARGET_LAYERS:
         v = L(name)
         if not v: continue

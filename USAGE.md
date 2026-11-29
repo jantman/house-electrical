@@ -9,7 +9,7 @@ See **Layers and adding features** in [README.md](README.md), and always run `py
 ## 2) Per-floor workflow
 - Keep **one floorplan group visible at a time** while digitizing.
 - Optionally filter each vector layer by `floor`:
-  - Right-click layer → **Filter…** → `lower("floor")='first'` (etc.).
+  - Right-click layer → **Filter…** → `"floor" = '1'` (values: `basement`, `1`, `2`).
 
 ## 3) Filtering to a single circuit (multi-layer)
 Two options:
@@ -25,7 +25,7 @@ Two options:
   (These functions are defined when you ran `scripts/apply_static_styles.py`. If you need them again, just re-run that script.)
 
 **B) Layer filter (GUI)**
-- Right-click each layer → **Filter…** → `"circuit_id" = 'P1-14'`.
+- Right-click each layer → **Filter…** → `"circuit_id" = '14'`.
 - Clear later via the same dialog.
 
 ## 4) Tips

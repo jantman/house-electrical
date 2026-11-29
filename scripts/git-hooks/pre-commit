@@ -1,5 +1,12 @@
 #!/bin/sh
 # Block commits when the data layers are inconsistent.
 # Enable once per clone with:  git config core.hooksPath scripts/git-hooks
+#
+# Audits the staged (index) version of the repo, not the working tree, so
+# unstaged edits neither hide nor cause problems in what is being committed.
 repo_root="$(git rev-parse --show-toplevel)" || exit 1
-exec python3 "$repo_root/scripts/check_data.py"
+tmp="$(mktemp -d)" || exit 1
+trap 'rm -rf "$tmp"' EXIT INT TERM
+git checkout-index -a --prefix="$tmp/" || exit 1
+python3 "$repo_root/scripts/check_data.py" --data-dir "$tmp/data"
+exit $?

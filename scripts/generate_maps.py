@@ -296,6 +296,13 @@ def make_legend_layout():
         leg.setResizeToContents(True)
     except Exception:
         pass
+    # Drop attribute-only layers (e.g. breakers): they have no symbology, so they
+    # would show up as an empty heading.
+    leg.setAutoUpdateModel(False)
+    for node in leg.model().rootGroup().findLayers():
+        lyr = node.layer()
+        if lyr is not None and not lyr.isSpatial():
+            node.parent().removeChildNode(node)
     layout.addLayoutItem(leg)
     leg.attemptMove(QgsLayoutPoint(20, 40, QgsUnitTypes.LayoutMillimeters))
     # Let legend size itself, but set a max width

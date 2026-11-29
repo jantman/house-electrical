@@ -1,4 +1,6 @@
 # Repair layers: enforce geometry types, ensure fields, seed one feature, write GeoJSON, and reload.
+from __future__ import annotations
+
 import os
 from qgis.core import (
     QgsProject, QgsVectorLayer, QgsFields, QgsField, QgsWkbTypes,
@@ -11,22 +13,31 @@ BASE_DIR = "/home/jantman/GIT/house-electrical/data"
 proj = QgsProject.instance()
 CRS = proj.crs() if proj.crs().isValid() else QgsCoordinateReferenceSystem("EPSG:4326")
 
-# Expected schema and geometry for each layer
-LAYERS = {
-    "fixtures": ( "Point",      ["id","type","subtype","floor","circuit_id","panel","breaker","panel_label","notes"] ),
-    "switches": ( "Point",      ["id","type","subtype","floor","circuit_id","notes"] ),
-    "panels":   ( "Point",      ["id","location","circuit_id","notes","floor","main_breaker_amps","slots"] ),
-    "runs":     ( "LineString", ["id","run_type","floor","circuit_id","notes"] ),
-    "lan":      ( "Point",      ["id","kind","plate","floor","from","location","length_ft","installed",
-                                 "cable_type","color","route","speed_test","notes","connected_to"] ),
-    "breakers": ( "None",       ["circuit_id","panel","amps","protection","audited","notes"] ),
+# Expected schema and geometry for each layer. Field names and types must match
+# scripts/ensure_fields.py.
+S = QVariant.String
+FieldType = type(QVariant.String)  # QVariant.Type enum on both PyQt5 and PyQt6
+LAYERS: dict[str, tuple[str, list[tuple[str, FieldType]]]] = {
+    "fixtures": ("Point", [("id", S), ("type", S), ("subtype", S), ("floor", S), ("circuit_id", S),
+                           ("panel", S), ("breaker", S), ("panel_label", S), ("notes", S)]),
+    "switches": ("Point", [("id", S), ("type", S), ("subtype", S), ("floor", S), ("circuit_id", S),
+                           ("notes", S)]),
+    "panels":   ("Point", [("id", S), ("location", S), ("circuit_id", S), ("notes", S), ("floor", S),
+                           ("main_breaker_amps", QVariant.Int), ("slots", QVariant.Int)]),
+    "runs":     ("LineString", [("id", S), ("run_type", S), ("floor", S), ("circuit_id", S), ("notes", S)]),
+    "lan":      ("Point", [("id", S), ("kind", S), ("plate", S), ("floor", S), ("from", S), ("location", S),
+                           ("length_ft", QVariant.Int), ("installed", QVariant.Date), ("cable_type", S),
+                           ("color", S), ("route", S), ("speed_test", S), ("notes", S), ("connected_to", S)]),
+    "breakers": ("None", [("circuit_id", S), ("panel", S), ("amps", QVariant.Int), ("protection", S),
+                          ("audited", QVariant.Date), ("notes", S)]),
 }
 
-def mem_layer(geom: str, name: str, crs: QgsCoordinateReferenceSystem, fields: list) -> QgsVectorLayer:
+def mem_layer(geom: str, name: str, crs: QgsCoordinateReferenceSystem,
+              fields: list[tuple[str, FieldType]]) -> QgsVectorLayer:
     uri = f"{geom}?crs={crs.authid()}"
     vl = QgsVectorLayer(uri, name, "memory")
     prov = vl.dataProvider()
-    prov.addAttributes([QgsField(n, QVariant.String) for n in fields])
+    prov.addAttributes([QgsField(n, t) for n, t in fields])
     vl.updateFields()
     return vl
 
@@ -69,9 +80,9 @@ def reload(path: str, name: str):
         raise RuntimeError(f"Reload failed: {path}")
     proj.addMapLayer(v)
 
-def fix_one(name: str, geom: str, fields: list):
+def fix_one(name: str, geom: str, fields: list[tuple[str, FieldType]]) -> None:
     out = os.path.join(BASE_DIR, f"{name}.geojson")
-    print(f"\n==> Rebuilding {name} as {geom} with fields {fields}")
+    print(f"\n==> Rebuilding {name} as {geom} with fields {[n for n, _ in fields]}")
     mem = mem_layer(geom, name, CRS, fields)
     seed_geom(mem, geom)
     write_geojson(mem, out)

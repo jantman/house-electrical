@@ -16,7 +16,15 @@ All data lives in the QGIS layers (GeoJSON in `data/`): there is no separate spr
 python scripts/check_data.py
 ```
 
-It cross-checks breakers, panels, fixtures, switches, runs and lan (every `circuit_id` is a real breaker, every breaker is used, LAN plates are coherent, no `TODO` notes or empty strings, …) and exits non-zero on any problem. Fix everything it reports before committing.
+It cross-checks breakers, panels, fixtures, switches, runs and lan (every `circuit_id` is a real breaker, every breaker is used, LAN plates are coherent, no `TODO` anywhere in any text field, no empty or whitespace-only strings, …) and exits non-zero on any problem. Fix everything it reports before committing.
+
+Empty breaker slots: set the breaker's `notes` to exactly `empty slot` (case-insensitive). An empty slot may leave `amps`/`protection` NULL and must not be referenced by any feature. Every other breaker needs integer `amps` and a `protection`, and must be referenced by a fixture, switch, power run or panel feed, whatever its notes say.
+
+To audit a different copy of the data (the pre-commit hook uses this to audit the staged files rather than the working tree):
+
+```bash
+python scripts/check_data.py --data-dir /path/to/data
+```
 
 A git pre-commit hook runs it automatically. Enable it once per clone:
 
@@ -39,7 +47,7 @@ git config core.hooksPath scripts/git-hooks
 
 ### Add a breaker
 1. Open the **breakers** attribute table → **Toggle Editing** → **Add Feature**.
-2. Fill in `circuit_id`, `panel` (`Main` or `G`), `amps`, `protection` (`standard | AFCI | GFCI | DFCI`), `audited` (date you checked it), `notes` (e.g. `empty slot`).
+2. Fill in `circuit_id`, `panel` (`Main` or `G`), `amps`, `protection` (`standard | AFCI | GFCI | DFCI`), `audited` (date you checked it), `notes` (exactly `empty slot` marks an unused slot; see above).
 3. Add the fixtures on it (below). A breaker with nothing on it must have a note saying why.
 
 ### Add a fixture (outlet, light, fan, junction box, furnace, equipment)
@@ -75,7 +83,7 @@ One point per cable, at the cable's far end:
 ## 2) Per-floor workflow
 - Keep **one floorplan group visible at a time** while digitizing.
 - Optionally filter each vector layer by `floor`:
-  - Right-click layer → **Filter…** → `lower("floor")='first'` (etc.).
+  - Right-click layer → **Filter…** → `"floor" = '1'` (values: `basement`, `1`, `2`).
 
 ## 3) Filtering to a single circuit (multi-layer)
 Two options:
@@ -92,7 +100,7 @@ Two options:
   (These functions are defined when you ran `scripts/apply_static_styles.py`. If you need them again, just re-run that script.)
 
 **B) Layer filter (GUI)**
-- Right-click each layer → **Filter…** → `"circuit_id" = 'P1-14'`.
+- Right-click each layer → **Filter…** → `"circuit_id" = '14'`.
 - Clear later via the same dialog.
 
 ## 4) Tips

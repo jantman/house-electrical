@@ -10,11 +10,18 @@ and exits non-zero if there are any.
 Run after ANY change to data/ or the QGIS project, and before committing:
 
     python scripts/check_data.py
+    python scripts/check_data.py --data-dir /some/other/data   # e.g. the git index
+
+A breaker whose notes are exactly "empty slot" (case-insensitive) is an empty
+slot: it may have no amps/protection and must not be referenced by anything.
+Every other breaker needs amps and protection and must be referenced by a
+fixture, switch, power run or panel feed.
 
 Author: Jason Antman
 Copyright 2026 Jason Antman
 """
 
+import argparse
 import json
 import re
 import sys
@@ -25,6 +32,9 @@ from typing import Any
 DATA_DIR: Path = Path(__file__).resolve().parent.parent / "data"
 
 FLOORS: set[str] = {"basement", "1", "2"}
+FLOOR_LAYERS: set[str] = {"fixtures", "switches", "runs", "panels", "lan"}
+EMPTY_SLOT: str = "empty slot"
+TODO_RE: re.Pattern[str] = re.compile(r"\bTODO\b", re.IGNORECASE)
 FIXTURE_TYPES: set[str] = {"outlet", "light", "junction", "fan", "furnace", "equipment"}
 PROTECTION: set[str] = {"standard", "AFCI", "GFCI", "DFCI"}
 RUN_TYPES: set[str] = {"power", "data", "security", "av"}
@@ -40,8 +50,8 @@ BREAKER_ID_RE: dict[str, re.Pattern[str]] = {
 Feature = dict[str, Any]
 
 
-def load(name: str) -> list[Feature]:
-    with open(DATA_DIR / f"{name}.geojson") as f:
+def load(data_dir: Path, name: str) -> list[Feature]:
+    with open(data_dir / f"{name}.geojson") as f:
         return json.load(f)["features"]
 
 
@@ -64,10 +74,26 @@ def describe(feat: Feature) -> str:
     return " ".join(parts) or "(no identifying fields)"
 
 
-def main() -> int:
+def is_empty_slot(breaker: Feature) -> bool:
+    notes: Any = breaker["properties"].get("notes")
+    return isinstance(notes, str) and notes.strip().lower() == EMPTY_SLOT
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Audit the data layers for internal consistency.")
+    parser.add_argument(
+        "--data-dir", type=Path, default=DATA_DIR,
+        help=f"directory containing the *.geojson layers (default: {DATA_DIR})",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args: argparse.Namespace = parse_args(argv)
+    data_dir: Path = args.data_dir
     errors: dict[str, list[str]] = defaultdict(list)
     layers: dict[str, list[Feature]] = {
-        name: load(name) for name in ("breakers", "panels", "fixtures", "switches", "runs", "lan")
+        name: load(data_dir, name) for name in ("breakers", "panels", "fixtures", "switches", "runs", "lan")
     }
 
     # ---- generic checks for every layer ----
@@ -75,11 +101,12 @@ def main() -> int:
         for f in feats:
             p: dict[str, Any] = f["properties"]
             for k, v in p.items():
-                if v == "":
-                    errors[name].append(f"empty-string value in '{k}' (use NULL): {describe(f)}")
-            notes = p.get("notes")
-            if isinstance(notes, str) and notes.strip().upper().startswith("TODO"):
-                errors[name].append(f"unresolved TODO: {describe(f)}")
+                if not isinstance(v, str):
+                    continue
+                if not v.strip():
+                    errors[name].append(f"empty/whitespace-only value in '{k}' (use NULL): {describe(f)}")
+                elif TODO_RE.search(v):
+                    errors[name].append(f"unresolved TODO in '{k}': {describe(f)}")
             geom = f.get("geometry")
             if name == "breakers":
                 if geom is not None:
@@ -87,8 +114,11 @@ def main() -> int:
             else:
                 if geom is None:
                     errors[name].append(f"missing geometry: {describe(f)}")
-                if "floor" in p and p.get("floor") not in FLOORS:
-                    errors[name].append(f"invalid floor {p.get('floor')!r}: {describe(f)}")
+            if name in FLOOR_LAYERS:
+                if "floor" not in p:
+                    errors[name].append(f"missing floor field: {describe(f)}")
+                elif p["floor"] not in FLOORS:
+                    errors[name].append(f"invalid floor {p['floor']!r}: {describe(f)}")
 
     # ---- panels ----
     panel_ids: set[str] = set()
@@ -116,9 +146,9 @@ def main() -> int:
             errors["breakers"].append(f"{cid}: panel {panel!r} is not in the panels layer")
         elif panel in BREAKER_ID_RE and not BREAKER_ID_RE[panel].match(cid):
             errors["breakers"].append(f"{cid}: circuit_id format doesn't match panel {panel!r}")
-        empty_slot: bool = "empty" in (p.get("notes") or "").lower()
-        if not empty_slot:
-            if not isinstance(p.get("amps"), int):
+        if not is_empty_slot(f):
+            amps: Any = p.get("amps")
+            if not isinstance(amps, int) or isinstance(amps, bool):
                 errors["breakers"].append(f"{cid}: amps must be an integer (got {p.get('amps')!r})")
             if p.get("protection") not in PROTECTION:
                 errors["breakers"].append(
@@ -172,6 +202,7 @@ def main() -> int:
     # ---- lan ----
     lan_ids: set[str] = set()
     plates: dict[str, list[Feature]] = defaultdict(list)
+    plates_at: dict[tuple[float, ...], set[str]] = defaultdict(set)
     for f in layers["lan"]:
         p = f["properties"]
         lid: str | None = p.get("id")
@@ -189,6 +220,8 @@ def main() -> int:
                 errors["lan"].append(f"{lid}: jack has no plate")
             else:
                 plates[p["plate"]].append(f)
+                if f.get("geometry"):
+                    plates_at[tuple(f["geometry"]["coordinates"])].add(p["plate"])
         elif p.get("plate"):
             errors["lan"].append(f"{lid}: only jacks may have a plate (kind={kind!r})")
     for f in layers["lan"]:
@@ -205,6 +238,10 @@ def main() -> int:
             errors["lan"].append(f"plate {plate!r}: jacks are not all at the same location")
         if len(floors) > 1:
             errors["lan"].append(f"plate {plate!r}: jacks are on different floors {sorted(map(str, floors))}")
+    for xy, names in sorted(plates_at.items()):
+        if len(names) > 1:
+            x, y = xy[:2]
+            errors["lan"].append(f"different plates {sorted(names)} at the same location ({x:.0f},{y:.0f})")
 
     # ---- runs ----
     for f in layers["runs"]:
@@ -218,9 +255,8 @@ def main() -> int:
                 errors["runs"].append(f"power run circuit_id {cid!r} not in breakers: {describe(f)}")
             else:
                 used.add(cid)
-        elif rtype == "data":
-            if not cid or cid not in lan_ids:
-                errors["runs"].append(f"data run circuit_id {cid!r} not a lan id: {describe(f)}")
+        elif not cid or cid not in lan_ids:
+            errors["runs"].append(f"{rtype} run circuit_id {cid!r} not a lan id: {describe(f)}")
 
     # ---- panels: subpanel feeds ----
     for f in layers["panels"]:
@@ -238,8 +274,13 @@ def main() -> int:
 
     # ---- breakers with nothing on them ----
     for cid, f in breakers.items():
-        if cid not in used and not f["properties"].get("notes"):
-            errors["breakers"].append(f"{cid}: nothing references this breaker (add features, or a note why)")
+        if is_empty_slot(f):
+            if cid in used:
+                errors["breakers"].append(f"{cid}: marked {EMPTY_SLOT!r} but is referenced by other features")
+        elif cid not in used:
+            errors["breakers"].append(
+                f"{cid}: nothing references this breaker (add features, or set notes to {EMPTY_SLOT!r})"
+            )
 
     total: int = sum(len(v) for v in errors.values())
     if not total:

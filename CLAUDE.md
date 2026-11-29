@@ -12,7 +12,12 @@ This is a QGIS-based electrical wiring documentation project for a house. It use
 
 After ANY change to `data/`, the QGIS project, or scripts that touch data, run `python scripts/check_data.py` and make it pass before committing. Never commit with failing checks (do not use `--no-verify`) unless Jason explicitly asks. The pre-commit hook (`git config core.hooksPath scripts/git-hooks`) enforces this.
 
-The QGIS layers are the single source of truth; the old Google Drive spreadsheet is retired. Every new breaker, fixture or network drop is added as features here, nowhere else.
+The QGIS layers are the single source of truth. The Google Drive spreadsheet's ElectricalCircuits data (amps, protection) now lives in the `breakers` layer and its LAN data in the `lan` layer; breaker descriptions are generated from fixture `panel_label` (`generate_circuit_csv.py`), and per-circuit max watts will come from Home Assistant later. Its Rack and AlarmDevices tabs are intentionally not tracked here. Every new breaker, fixture or network drop is added as features here, nowhere else.
+
+`check_data.py` rules worth knowing:
+- A breaker whose `notes` is exactly `empty slot` (case-insensitive) is an empty slot: `amps`/`protection` may be NULL and nothing may reference it. Every other breaker needs integer `amps` and a `protection` and must be referenced (fixture, switch, power run, or panel feed), regardless of notes.
+- `TODO` anywhere in any text field, and empty or whitespace-only strings, are errors.
+- `--data-dir PATH` audits another copy of the layers; the pre-commit hook uses it to audit the staged files (via `git checkout-index`), not the working tree.
 
 ## Architecture
 
@@ -59,7 +64,7 @@ Outputs to `exports/floor_basement.pdf`, `exports/floor_1.pdf`, `exports/floor_2
 ```bash
 python scripts/generate_circuit_csv.py
 ```
-Outputs `exports/circuits.csv` with circuit_id and associated panel_labels (outlets, lights, junctions, fans, and subpanels fed from a circuit).
+Outputs `exports/circuits.csv` with circuit_id and associated panel_labels (fixture types outlet, light, junction, fan, furnace and equipment, plus subpanels fed from a circuit).
 
 ### Apply/reapply styles
 In QGIS Python Console, run `scripts/apply_static_styles.py`
