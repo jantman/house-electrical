@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is a QGIS-based electrical wiring documentation project for a house. It uses GeoJSON data layers overlaid on floor plan images to document electrical fixtures, switches, panels, and cable runs.
 
-**QGIS Version:** 4.4.x (Auckland release). Note: `apply_static_styles.py` and `generate_maps.py` still import PyQt5 and have not been verified on QGIS 4 (Qt6).
+**QGIS Version:** 4.4.x (Auckland release).
 
 ## Architecture
 

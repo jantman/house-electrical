@@ -9,7 +9,7 @@ from qgis.core import (
     QgsRuleBasedRenderer, QgsSingleSymbolRenderer, QgsLineSymbol, QgsSimpleLineSymbolLayer,
     QgsFillSymbol, QgsVectorLayerSimpleLabeling, QgsPalLayerSettings
 )
-from PyQt5.QtGui import QColor
+from qgis.PyQt.QtGui import QColor
 
 # >>>> EDIT THIS to your SVG icon folder <<<<
 ICON_DIR = "/home/jantman/GIT/house-electrical/DOTqgis/icons"
@@ -58,7 +58,7 @@ def badge_plus_svg(badge_color, svg_file, svg_size_mm=4.6, badge_size_mm=7.0):
     badge.setShape(QgsSimpleMarkerSymbolLayer.Circle)
     badge.setSize(badge_size_mm)
     badge.setColor(badge_color)
-    from PyQt5.QtGui import QColor as QC
+    from qgis.PyQt.QtGui import QColor as QC
     badge.setStrokeColor(QC(255,255,255,180))
     badge.setStrokeWidth(0.3)
     sym.appendSymbolLayer(badge)
@@ -295,7 +295,7 @@ def style_runs():
             lsym.deleteSymbolLayer(i)
         sl = QgsSimpleLineSymbolLayer()
         sl.setWidth(0.6)
-        from PyQt5.QtGui import QColor as QC
+        from qgis.PyQt.QtGui import QColor as QC
         sl.setColor(QC(color_hex))
         lsym.appendSymbolLayer(sl)
         return lsym

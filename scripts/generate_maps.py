@@ -10,8 +10,8 @@ from qgis.core import (
     QgsLayoutSize, QgsLayoutPoint, QgsUnitTypes, QgsLayoutExporter, QgsLayoutMeasurement,
     QgsLayerTreeGroup, QgsRectangle
 )
-from PyQt5.QtGui import QFont
-from PyQt5.QtCore import Qt
+from qgis.PyQt.QtGui import QFont
+from qgis.PyQt.QtCore import Qt
 import os, datetime, subprocess
 
 # ============ SETTINGS ============
@@ -183,7 +183,7 @@ def make_layout(title_text):
     title.setFont(QFont("Noto Sans", 20))
     title.adjustSizeToText()
     title.attemptMove(QgsLayoutPoint(width_mm/2 - 70, 8, QgsUnitTypes.LayoutMillimeters))
-    title.setHAlign(Qt.AlignHCenter)
+    title.setHAlign(Qt.AlignmentFlag.AlignHCenter)
     layout.addLayoutItem(title)
 
     # Map - now takes more space since no legend
@@ -205,7 +205,7 @@ def make_layout(title_text):
     foot.setFont(QFont("Noto Sans", 9))
     foot.attemptMove(QgsLayoutPoint(width_mm-170, height_mm-12, QgsUnitTypes.LayoutMillimeters))
     foot.attemptResize(QgsLayoutSize(160, 10, QgsUnitTypes.LayoutMillimeters))
-    foot.setHAlign(Qt.AlignRight)
+    foot.setHAlign(Qt.AlignmentFlag.AlignRight)
     layout.addLayoutItem(foot)
 
     layout.refresh()
@@ -284,7 +284,7 @@ def make_legend_layout():
     title.setFont(QFont("Noto Sans", 20))
     title.adjustSizeToText()
     title.attemptMove(QgsLayoutPoint(width_mm/2 - 70, 8, QgsUnitTypes.LayoutMillimeters))
-    title.setHAlign(Qt.AlignHCenter)
+    title.setHAlign(Qt.AlignmentFlag.AlignHCenter)
     layout.addLayoutItem(title)
 
     # Legend - large and centered
@@ -310,7 +310,7 @@ def make_legend_layout():
     foot.setFont(QFont("Noto Sans", 9))
     foot.attemptMove(QgsLayoutPoint(width_mm-170, height_mm-12, QgsUnitTypes.LayoutMillimeters))
     foot.attemptResize(QgsLayoutSize(160, 10, QgsUnitTypes.LayoutMillimeters))
-    foot.setHAlign(Qt.AlignRight)
+    foot.setHAlign(Qt.AlignmentFlag.AlignRight)
     layout.addLayoutItem(foot)
 
     layout.refresh()
