@@ -36,6 +36,12 @@ FLOOR_LAYERS: set[str] = {"fixtures", "switches", "runs", "panels", "lan"}
 EMPTY_SLOT: str = "empty slot"
 TODO_RE: re.Pattern[str] = re.compile(r"\bTODO\b", re.IGNORECASE)
 FIXTURE_TYPES: set[str] = {"outlet", "light", "junction", "fan", "furnace", "appliance", "equipment"}
+# Allowed fixture subtypes per type (exact case); outlets need one, other
+# types may only use the listed values or NULL.
+FIXTURE_SUBTYPES: dict[str, set[str]] = {
+    "outlet": {"duplex", "gfci", "quad", "14-50R"},
+    "fan": {"heater"},
+}
 PROTECTION: set[str] = {"standard", "AFCI", "GFCI", "DFCI"}
 RUN_TYPES: set[str] = {"power", "data", "security", "av"}
 LAN_KINDS: set[str] = {"jack", "camera", "ap", "other"}
@@ -165,6 +171,15 @@ def main(argv: list[str] | None = None) -> int:
         ftype: str | None = p.get("type")
         if ftype not in FIXTURE_TYPES:
             errors["fixtures"].append(f"invalid type {ftype!r} (LAN items belong in lan): {describe(f)}")
+        subtype: str | None = p.get("subtype")
+        allowed: set[str] = FIXTURE_SUBTYPES.get(ftype or "", set())
+        if subtype is None:
+            if ftype == "outlet":
+                errors["fixtures"].append(f"outlet missing subtype: {describe(f)}")
+        elif subtype not in allowed:
+            errors["fixtures"].append(
+                f"subtype {subtype!r} not allowed for type {ftype!r} (allowed: {sorted(allowed) or 'NULL'}): {describe(f)}"
+            )
         # Junction boxes are not described on the panel label: they must have none.
         if ftype == "junction":
             if p.get("panel_label"):

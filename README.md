@@ -54,7 +54,7 @@ git config core.hooksPath scripts/git-hooks
 1. **fixtures** layer → **Toggle Editing** → **Add Point Feature**, click its location.
 2. Attributes:
    - `type` = `outlet | light | fan | junction | furnace | appliance | equipment` (`appliance` = hardwired appliances such as the oven and microwave; `equipment` = things in/at a panel such as surge suppressors and energy monitors)
-   - `subtype` (outlets: `duplex | gfci | quad | 14-50R`)
+   - `subtype`: required for outlets (`duplex | gfci | quad | 14-50R`); fans may use `heater`; NULL for everything else
    - `floor`, `circuit_id`
    - `breaker` = the breaker number without the `G` prefix (`14`, `2/4` for `G2/G4`)
    - `panel` = `G` for garage subpanel circuits, otherwise NULL

@@ -17,6 +17,7 @@ The QGIS layers are the single source of truth. The Google Drive spreadsheet's E
 `check_data.py` rules worth knowing:
 - A breaker whose `notes` is exactly `empty slot` (case-insensitive) is an empty slot: `amps`/`protection` may be NULL and nothing may reference it. Every other breaker needs integer `amps` and a `protection` and must be referenced (fixture, switch, power run, or panel feed), regardless of notes.
 - Junctions must have no `panel_label`; every other fixture must have one.
+- Fixture `subtype` (exact case): outlets require `duplex`/`gfci`/`quad`/`14-50R`; fans may use `heater`; every other type must be NULL.
 - `TODO` anywhere in any text field, and empty or whitespace-only strings, are errors.
 - `--data-dir PATH` audits another copy of the layers; the pre-commit hook uses it to audit the staged files (via `git checkout-index`), not the working tree.
 
