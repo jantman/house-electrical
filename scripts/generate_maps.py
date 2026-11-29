@@ -79,8 +79,10 @@ def _git_dirty(repo):
     except Exception:
         return ""
 
-QgsExpressionContextUtils.setProjectVariable(proj, "git_rev", _git_sha(REPO))
-QgsExpressionContextUtils.setProjectVariable(proj, "git_dirty_suffix", _git_dirty(REPO))
+GIT_REV = _git_sha(REPO)
+GIT_DIRTY_SUFFIX = _git_dirty(REPO)
+QgsExpressionContextUtils.setProjectVariable(proj, "git_rev", GIT_REV)
+QgsExpressionContextUtils.setProjectVariable(proj, "git_dirty_suffix", GIT_DIRTY_SUFFIX)
 QgsExpressionContextUtils.setProjectVariable(proj, "git_repo_url", GITHUB_URL)
 
 # -------- helpers --------
@@ -199,8 +201,8 @@ def make_layout(title_text):
     foot.setText("Generated {} from {} as of {}{}".format(
         datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
         GITHUB_URL,
-        QgsExpressionContextUtils.projectScope(proj).variable("git_rev"),
-        QgsExpressionContextUtils.projectScope(proj).variable("git_dirty_suffix"),
+        GIT_REV,
+        GIT_DIRTY_SUFFIX,
     ))
     foot.setFont(QFont("Noto Sans", 9))
     foot.attemptMove(QgsLayoutPoint(width_mm-170, height_mm-12, QgsUnitTypes.LayoutMillimeters))
@@ -304,8 +306,8 @@ def make_legend_layout():
     foot.setText("Generated {} from {} as of {}{}".format(
         datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
         GITHUB_URL,
-        QgsExpressionContextUtils.projectScope(proj).variable("git_rev"),
-        QgsExpressionContextUtils.projectScope(proj).variable("git_dirty_suffix"),
+        GIT_REV,
+        GIT_DIRTY_SUFFIX,
     ))
     foot.setFont(QFont("Noto Sans", 9))
     foot.attemptMove(QgsLayoutPoint(width_mm-170, height_mm-12, QgsUnitTypes.LayoutMillimeters))
