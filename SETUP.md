@@ -8,28 +8,13 @@ robust styling scripts, and simple per-circuit filtering.
 - Your floorplan images (PNG recommended). If they are not georeferenced, use the world file helper below.
 - Your SVG icon folder (the electrical symbols you already have).
 
-## Folder Layout
-```
-qgis_electrical_static/
-├── data/
-│   ├── fixtures.geojson
-│   ├── switches.geojson
-│   ├── panels.geojson
-│   ├── runs.geojson
-│   └── rooms.geojson
-├── docs/
-│   ├── SETUP.md
-│   └── USAGE.md
-└── scripts/
-    ├── apply_static_styles.py
-    ├── ensure_fields.py
-    └── worldify_pngs.sh
-```
+## Files
+Layer data is GeoJSON in `data/`; PyQGIS helpers are in `scripts/`; SVG icons are in `DOTqgis/icons/`.
 
 ## 1) Create a new project and add layers
 1. Open QGIS → **Project → New**.
-2. Add the 5 GeoJSON layers from `data/`:
-   - **Layer → Add Layer → Add Vector Layer…** → pick `fixtures.geojson`, `switches.geojson`, `panels.geojson`, `runs.geojson`, `rooms.geojson`.
+2. Add the 6 GeoJSON layers from `data/`:
+   - **Layer → Add Layer → Add Vector Layer…** → pick `fixtures.geojson`, `lan.geojson`, `switches.geojson`, `panels.geojson`, `runs.geojson`, `breakers.geojson` (`breakers` has no geometry; it only appears as an attribute table).
 3. (Optional) Save the project (`File → Save`) into this folder.
 
 ## 2) Ensure layer fields exist
@@ -61,7 +46,8 @@ qgis_electrical_static/
 
 ## Fixes
 
-1. Delete the panels, fixtures, switches, rooms, and runs layers and groups.
+1. Delete the panels, fixtures, switches, runs, lan and breakers layers and groups.
+   **Warning:** `recreate_layers.py` overwrites the GeoJSON files with empty seeded layers; restore the data from git afterwards.
 2. Run `recreate_layers.py` in QGIS Python console.
 3. Run `apply_static_styles.py` in QGIS Python console.
 

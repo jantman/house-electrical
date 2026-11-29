@@ -19,6 +19,7 @@ circuit_id,panel_labels
 18,Microwave
 19A,"Basement stereo amp outlet, Exterior outlet near front door, Outlet on woodshop wall near metal rack"
 19B,"Outlets below breaker panel, both sides"
+20,Attic Furnace
 21,"2nd floor stairs light, Downstairs MBR hall light, Laundry closet light, Laundry closet outlet, Stairs light, Upstairs MBR closet light, Upstairs MBR closet outlet, Upstairs MBR light, Upstairs MBR outlet, Upstairs back BR closet light, Upstairs back BR light, Upstairs back BR outlet next to closet, Upstairs front BR closet light, Upstairs front BR light, Upstairs front BR outlet, Upstairs hall outlet, upstairs MBR attic fan outlet, upstairs MBR attic light, upstairs MBR attic outlet"
 22,"22, Coach lights outside front door, Doorbell transformer, Downstairs MBR bath main light, Downstairs MBR bath shower fan, Downstairs MBR bath sink outlet, Downstairs MBR bath toilet fan, Downstairs MBR bath toilet light, Downstairs MBR closet light, Downstairs MBR light, Downstairs MBR outlets, Downstairs hall bath fan, Downstairs hall bath light, Downstairs hall lights, Downstairs hall outlet"
 23,Basement furnace
@@ -31,6 +32,7 @@ circuit_id,panel_labels
 28B,Metal shop back wall outlets
 29A,"29A junction box, Basement HVAC condensate outlet, Basement HVAC room GFCI outlet for Atmo, Door room pegboard wall outlets, DownMBR vanity outlet, Downstairs MBR bath vanity end outlet, Downstairs MBR recessed TV outlet, Metal shop shop vac outlet, Outlet behind hot water heater"
 29B/31A,50A outlet below panel
+30/32,"Emporia Vue3 energy monitor, Whole-house surge suppressor"
 31B,"Server/alarm outlet under basement stairs, light under basement stairs"
 G1/G3,Garage Heater
 G2/G4,Welder

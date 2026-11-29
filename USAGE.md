@@ -4,50 +4,7 @@ This guide covers day-to-day usage: adding features, wiring runs, and filtering 
 
 ## 1) Adding features
 
-### Panels
-1. Select the **panels** layer (Layers panel).
-2. Click **Toggle Editing** (pencil), then **Add Point Feature**.
-3. Click where the panel is located and fill in:
-   - `id` (e.g., `P1`)
-   - `location` (e.g., `Basement east wall`)
-   - `circuit_id` (optional if you use circuits here)
-   - `notes` (optional)
-4. Save edits (toggle editing off).
-
-### Fixtures (outlets, lights, cameras, RJ45, junction boxes)
-1. Activate **fixtures** layer → **Toggle Editing** → **Add Point Feature**.
-2. Click the placement location and fill in:
-   - `id` (e.g., `O1`)
-   - `type` = `outlet | light | camera | junction | rj45`
-   - `subtype` (for outlets: `duplex | gfci | quad | 14-50R`; for rj45: `1 | 2 | 4`)
-   - `floor` (e.g., `Basement`, `First`, `Second`)
-   - `circuit_id` (e.g., `P1-14`)
-   - `panel` (panel ID, optional)
-   - `breaker` (optional)
-   - `notes` (optional)
-3. Save edits.
-
-### Switches
-1. Activate **switches** → **Toggle Editing** → **Add Point Feature**.
-2. Attributes:
-   - `id`
-   - `type` = `switch`
-   - `subtype` = `spst` or `3-way`
-   - `floor`
-   - `circuit_id`
-   - `notes`
-3. Save edits.
-
-### Runs (wires/cable paths)
-1. Activate **runs** → **Toggle Editing** → **Add Line Feature**.
-2. Digitize along walls/paths between devices.
-3. Attributes:
-   - `id`
-   - `run_type` = `power | data | security | av`
-   - `floor`
-   - `circuit_id` (match the devices on that circuit for easy filtering)
-   - `notes`
-4. Save edits.
+See **Layers and adding features** in [README.md](README.md), and always run `python scripts/check_data.py` after changes.
 
 ## 2) Per-floor workflow
 - Keep **one floorplan group visible at a time** while digitizing.
@@ -61,7 +18,7 @@ Two options:
 - Open **Plugins → Python Console**.
 - In the console, type:
   ```python
-  focus_circuit('P1-14')   # show only that circuit on fixtures/switches/panels/runs
+  focus_circuit('14')      # show only breaker 14 (or a lan cable/plate id like 'D1-5')
   # ...when done
   clear_circuit_focus()
   ```
@@ -80,10 +37,11 @@ Two options:
 ## 5) Color Legend (static)
 - Outlets/receptacles: **Red**
 - Lights: **Yellow**
-- Data & Cameras: **Blue**
+- LAN (plates, cameras, APs): **Blue**
 - Switches: **Pink**
 - Panels: **Orange**
 - Junction boxes: **Green**
+- In-panel equipment: **Gray**
 - Runs:
   - power: **Red**
   - data: **Blue**

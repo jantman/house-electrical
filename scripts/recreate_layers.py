@@ -15,8 +15,11 @@ CRS = proj.crs() if proj.crs().isValid() else QgsCoordinateReferenceSystem("EPSG
 LAYERS = {
     "fixtures": ( "Point",      ["id","type","subtype","floor","circuit_id","panel","breaker","panel_label","notes"] ),
     "switches": ( "Point",      ["id","type","subtype","floor","circuit_id","notes"] ),
-    "panels":   ( "Point",      ["id","location","circuit_id","notes","floor"] ),
+    "panels":   ( "Point",      ["id","location","circuit_id","notes","floor","main_breaker_amps","slots"] ),
     "runs":     ( "LineString", ["id","run_type","floor","circuit_id","notes"] ),
+    "lan":      ( "Point",      ["id","kind","plate","floor","from","location","length_ft","installed",
+                                 "cable_type","color","route","speed_test","notes","connected_to"] ),
+    "breakers": ( "None",       ["circuit_id","panel","amps","protection","audited","notes"] ),
 }
 
 def mem_layer(geom: str, name: str, crs: QgsCoordinateReferenceSystem, fields: list) -> QgsVectorLayer:
@@ -29,7 +32,7 @@ def mem_layer(geom: str, name: str, crs: QgsCoordinateReferenceSystem, fields: l
 
 def seed_geom(vl: QgsVectorLayer, geom_kind: str):
     f = QgsFeature(vl.fields())
-    f['id'] = 'SEED'
+    f[vl.fields()[0].name()] = 'SEED'
     if 'floor' in [fld.name() for fld in vl.fields()]:
         f['floor'] = 'SEED'
     if geom_kind == "Point":

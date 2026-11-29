@@ -8,19 +8,29 @@ This is a QGIS-based electrical wiring documentation project for a house. It use
 
 **QGIS Version:** 4.4.x (Auckland release).
 
+## MUST: run the data audit
+
+After ANY change to `data/`, the QGIS project, or scripts that touch data, run `python scripts/check_data.py` and make it pass before committing. Never commit with failing checks (do not use `--no-verify`) unless Jason explicitly asks. The pre-commit hook (`git config core.hooksPath scripts/git-hooks`) enforces this.
+
+The QGIS layers are the single source of truth; the old Google Drive spreadsheet is retired. Every new breaker, fixture or network drop is added as features here, nowhere else.
+
 ## Architecture
 
 ### Data Layer (GeoJSON files in `data/`)
-- `fixtures.geojson` - Outlets, lights, cameras, RJ45 jacks, junction boxes
+- `breakers.geojson` - One row per breaker/slot, no geometry: `circuit_id`, `panel`, `amps`, `protection` (standard/AFCI/GFCI/DFCI), `audited`, `notes`
+- `panels.geojson` - Panels (`Main`, garage subpanel `G`); `circuit_id` = feeding breaker, `main_breaker_amps`, `slots`
+- `fixtures.geojson` - Outlets, lights, fans, junction boxes, furnace, in-panel `equipment`
 - `switches.geojson` - Wall switches (SPST, 3-way)
-- `panels.geojson` - Electrical panels
-- `runs.geojson` - Wire/cable paths between devices
-- `rooms.geojson` - Room boundaries
+- `runs.geojson` - Drawn wire/cable paths (power runs → breaker `circuit_id`; data runs → lan `id`)
+- `lan.geojson` - One point per network cable at its far end (`kind` jack/camera/ap/other); jacks on one wall plate share a `plate` value and identical coordinates
+- `rooms.geojson` - Unused (not in the project)
 
 ### Key Attributes
-- **circuit_id**: Links fixtures/switches/runs to their circuit (e.g., `P1-14`)
-- **floor**: Values are `basement`, `1`, `2`
-- **type/subtype**: Categorize fixtures (outlet/light/camera/junction/rj45) and their variants
+- **circuit_id**: Breaker ID linking fixtures/switches/runs/panels to `breakers`. Main panel IDs are unprefixed (`14`, `9A`, `1/3` = 2-pole, A/B = tandem halves); garage subpanel IDs are `G`-prefixed (`G6`, `G1/G3`). The ID encodes the physical slot position.
+- **breaker** (fixtures): the ID without the `G` prefix; **panel** (fixtures): `G` for garage circuits, NULL for Main
+- **panel_label** (fixtures): short description; breaker descriptions are generated from these, so every fixture needs one
+- **floor**: Values are `basement`, `1`, `2` (attic items go on floor 2 at their plan position, noted "in attic")
+- **type/subtype**: fixtures type is outlet/light/fan/junction/furnace/equipment
 
 ### Scripts
 **PyQGIS (run in QGIS Python Console):**
@@ -30,6 +40,7 @@ This is a QGIS-based electrical wiring documentation project for a house. It use
 - `scripts/recreate_layers.py` - Recreates vector layers from GeoJSON
 
 **Standalone Python:**
+- `scripts/check_data.py` - Mandatory consistency audit across all layers (see above)
 - `scripts/generate_circuit_csv.py` - Generates CSV of circuits with panel labels from fixtures and subpanels
 
 ### Icons
@@ -55,20 +66,21 @@ In QGIS Python Console, run `scripts/apply_static_styles.py`
 
 ### Filter to a single circuit
 ```python
-focus_circuit('P1-14')   # Show only circuit P1-14
+focus_circuit('14')      # Show only breaker 14 (or a lan cable/plate id, e.g. 'D1-5')
 clear_circuit_focus()    # Clear filter
 ```
 
 ### Reset layers after issues
-1. Delete panels, fixtures, switches, rooms, runs layers
+1. Delete panels, fixtures, switches, runs, lan, breakers layers (note: `recreate_layers.py` overwrites the GeoJSON with empty seeded layers; restore data from git)
 2. Run `scripts/recreate_layers.py`
 3. Run `scripts/apply_static_styles.py`
 
 ## Color Scheme
 - Outlets: Red (#d32f2f)
 - Lights: Yellow (#fdd835)
-- Data/Cameras: Blue (#1976d2)
+- LAN plates/cameras/APs: Blue (#1976d2)
 - Switches: Pink (#ec407a)
 - Panels: Orange (#fb8c00)
 - Junction boxes: Green (#43a047)
+- In-panel equipment: Gray (#757575)
 - Runs: power=Red, data=Blue, security=Yellow, av=Light blue

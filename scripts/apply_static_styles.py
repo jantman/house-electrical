@@ -1,4 +1,4 @@
-# QGIS 3.44 — Static type colors + circuit focus helpers
+# QGIS 4.4 — Static type colors + circuit focus helpers
 # - Colored circle badge behind SVG icon (no SVG recolor needed)
 # - Runs categorized by run_type (power/data/security/av)
 # Usage: Set ICON_DIR below, then run in Python Console.
@@ -26,6 +26,7 @@ COL = {
     "switch":  QColor("#ec407a"),
     "panel":   QColor("#fb8c00"),
     "junction":QColor("#43a047"),
+    "equipment":QColor("#757575"),
     "default": QColor("#8e8e8e"),
     "run_power":    QColor("#d32f2f"),
     "run_data":     QColor("#1976d2"),
@@ -206,18 +207,9 @@ def style_fixtures():
     add_rule("Fan",
              "lower(\"type\")='fan'",
              "light", "electrical_fan.svg")
-    add_rule("RJ45 (single)",
-             "lower(\"type\")='rj45' AND lower(coalesce(\"subtype\",'')) IN ('1','single')",
-             "data", "data_rj45_single.svg")
-    add_rule("RJ45 (dual)",
-             "lower(\"type\")='rj45' AND lower(\"subtype\") IN ('2','dual')",
-             "data", "data_rj45_dual.svg")
-    add_rule("RJ45 (quad)",
-             "lower(\"type\")='rj45' AND lower(\"subtype\") IN ('4','quad')",
-             "data", "data_rj45_quad.svg")
-    add_rule("Security camera",
-             "lower(\"type\")='camera'",
-             "camera", "security_camera.svg")
+    add_rule("Equipment (in-panel)",
+             "lower(\"type\")='equipment'",
+             "equipment", "electrical_junction_box.svg", svg_size_mm=5.0)
     add_rule("Junction box",
              "lower(\"type\")='junction'",
              "junction", "electrical_junction_box.svg", svg_size_mm=5.0)
@@ -272,6 +264,38 @@ def style_switches():
     v.triggerRepaint()
     print("switches: styled (static colors).")
 
+# A plate's jacks share one location; only the jack with the lowest id in each
+# plate draws, with an icon chosen by how many jacks share the plate.
+LAN_PLATE_LEADER = "\"id\" = minimum(\"id\", group_by:=\"plate\")"
+LAN_PLATE_COUNT = "count(\"id\", group_by:=\"plate\")"
+
+def style_lan():
+    v = L('lan')
+    if not v:
+        print("lan layer not found"); return
+    root = QgsRuleBasedRenderer.Rule(None)
+
+    def add(label, filt, color_key, svg, svg_size_mm=4.6, badge_size_mm=7.0):
+        sym = badge_plus_svg(COL[color_key], svg, svg_size_mm, badge_size_mm)
+        r = QgsRuleBasedRenderer.Rule(sym); r.setLabel(label); r.setFilterExpression(filt)
+        root.appendChild(r)
+
+    jack = f"\"kind\"='jack' AND {LAN_PLATE_LEADER}"
+    add("RJ45 plate (single)", f"{jack} AND {LAN_PLATE_COUNT} = 1", "data", "data_rj45_single.svg")
+    add("RJ45 plate (dual)", f"{jack} AND {LAN_PLATE_COUNT} = 2", "data", "data_rj45_dual.svg")
+    add("RJ45 plate (quad)", f"{jack} AND {LAN_PLATE_COUNT} >= 3", "data", "data_rj45_quad.svg")
+    add("Security camera", "\"kind\"='camera'", "camera", "security_camera.svg")
+    add("Access point", "\"kind\"='ap'", "data", "data_rj45_single.svg")
+    add("Other LAN endpoint", "\"kind\"='other'", "default", "electrical_outlet_unknown.svg",
+        svg_size_mm=3.5, badge_size_mm=5.0)
+    # No ELSE rule: non-leader jacks on a plate intentionally draw nothing.
+
+    v.setRenderer(QgsRuleBasedRenderer(root))
+    label_from_expr(v, f"CASE WHEN \"kind\"='jack' THEN CASE WHEN {LAN_PLATE_LEADER} THEN \"plate\" END "
+                       "ELSE \"id\" END")
+    v.triggerRepaint()
+    print("lan: styled.")
+
 def style_panels():
     v = L('panels')
     if not v:
@@ -325,12 +349,16 @@ def style_runs():
     print("runs: styled.")
 
 # Circuit focus helpers
-TARGET_LAYERS = ["fixtures","switches","panels","runs"]
+TARGET_LAYERS = ["fixtures","switches","panels","runs","lan"]
 def focus_circuit(circuit_id: str):
+    """Show only one breaker circuit (e.g. '14') or one LAN cable/plate (e.g. 'D1-5')."""
     for name in TARGET_LAYERS:
         v = L(name)
         if not v: continue
-        v.setSubsetString(f"\"circuit_id\" = '{circuit_id}'")
+        if name == "lan":
+            v.setSubsetString(f"\"id\" = '{circuit_id}' OR \"plate\" = '{circuit_id}'")
+        else:
+            v.setSubsetString(f"\"circuit_id\" = '{circuit_id}'")
     print(f"Filtered to circuit_id = {circuit_id}")
 
 def clear_circuit_focus():
@@ -345,4 +373,5 @@ style_fixtures()
 style_switches()
 style_panels()
 style_runs()
+style_lan()
 print("✅ Static styles applied. Use focus_circuit('YOUR-ID') / clear_circuit_focus().")

@@ -52,7 +52,7 @@ RASTER_LAYERS = {
 }
 
 # Vector layers to include & filter by floor
-VECTOR_LAYERS = ["fixtures", "switches", "runs", "panels"]
+VECTOR_LAYERS = ["fixtures", "lan", "switches", "runs", "panels"]
 
 # Your repo path/URL (for git-aware footer)
 REPO       = "/home/jantman/GIT/house-electrical"

@@ -1,4 +1,4 @@
-# QGIS 3.44 — Ensure required fields exist on layers
+# QGIS 4.4 — Ensure required fields exist on layers
 # Run in QGIS Python Console (Plugins → Python Console → Show Editor → Run)
 from qgis.core import QgsProject, QgsField
 from qgis.PyQt.QtCore import QVariant
@@ -51,6 +51,8 @@ ensure_fields('panels', [
     ('circuit_id', QVariant.String),
     ('notes', QVariant.String),
     ('floor', QVariant.String),
+    ('main_breaker_amps', QVariant.Int),
+    ('slots', QVariant.Int),
 ])
 
 ensure_fields('runs', [
@@ -58,6 +60,32 @@ ensure_fields('runs', [
     ('run_type', QVariant.String),   # power | data | security | av
     ('floor', QVariant.String),
     ('circuit_id', QVariant.String),
+    ('notes', QVariant.String),
+])
+
+ensure_fields('lan', [
+    ('id', QVariant.String),
+    ('kind', QVariant.String),        # jack | camera | ap | other
+    ('plate', QVariant.String),
+    ('floor', QVariant.String),
+    ('from', QVariant.String),
+    ('location', QVariant.String),
+    ('length_ft', QVariant.Int),
+    ('installed', QVariant.Date),
+    ('cable_type', QVariant.String),
+    ('color', QVariant.String),
+    ('route', QVariant.String),
+    ('speed_test', QVariant.String),
+    ('notes', QVariant.String),
+    ('connected_to', QVariant.String),
+])
+
+ensure_fields('breakers', [
+    ('circuit_id', QVariant.String),
+    ('panel', QVariant.String),
+    ('amps', QVariant.Int),
+    ('protection', QVariant.String),  # standard | AFCI | GFCI | DFCI
+    ('audited', QVariant.Date),
     ('notes', QVariant.String),
 ])
 

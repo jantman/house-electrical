@@ -2,7 +2,7 @@
 """
 Generate a CSV listing of circuits from fixtures.geojson and panels.geojson.
 
-Filters fixtures to electrical device types (outlet, light, junction, fan) and also
+Filters fixtures to electrical device types (outlet, light, junction, fan, furnace, equipment) and also
 includes panels fed from a circuit (e.g. the garage subpanel on 5/7). Outputs a CSV with:
 - circuit_id: The circuit identifier
 - panel_labels: Comma-separated list of unique panel_label values for that circuit
@@ -27,7 +27,7 @@ PANELS_PATH = PROJECT_DIR / "data" / "panels.geojson"
 DEFAULT_OUTPUT = PROJECT_DIR / "exports" / "circuits.csv"
 
 # Device types to include (all electrical devices)
-ELECTRICAL_TYPES = {"outlet", "light", "junction", "fan"}
+ELECTRICAL_TYPES = {"outlet", "light", "junction", "fan", "furnace", "equipment"}
 
 
 def circuit_sort_key(circuit_id):

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Block commits when the data layers are inconsistent.
+# Enable once per clone with:  git config core.hooksPath scripts/git-hooks
+repo_root="$(git rev-parse --show-toplevel)" || exit 1
+exec python3 "$repo_root/scripts/check_data.py"
