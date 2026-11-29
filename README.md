@@ -38,7 +38,7 @@ git config core.hooksPath scripts/git-hooks
 |---|---|---|
 | `breakers` | none (attribute table only) | breaker / panel slot |
 | `panels` | point | panel (`Main`, `G`) |
-| `fixtures` | point | outlet, light, fan, junction box, furnace, in-panel equipment |
+| `fixtures` | point | outlet, light, fan, junction box, furnace, hardwired appliance, in-panel equipment |
 | `switches` | point | wall switch |
 | `runs` | line | drawn wire/cable path |
 | `lan` | point | network cable, placed at its far end |
@@ -50,18 +50,18 @@ git config core.hooksPath scripts/git-hooks
 2. Fill in `circuit_id`, `panel` (`Main` or `G`), `amps`, `protection` (`standard | AFCI | GFCI | DFCI`), `audited` (date you checked it), `notes` (exactly `empty slot` marks an unused slot; see above).
 3. Add the fixtures on it (below). A breaker with nothing on it must have a note saying why.
 
-### Add a fixture (outlet, light, fan, junction box, furnace, equipment)
+### Add a fixture (outlet, light, fan, junction box, furnace, appliance, equipment)
 1. **fixtures** layer → **Toggle Editing** → **Add Point Feature**, click its location.
 2. Attributes:
-   - `type` = `outlet | light | fan | junction | furnace | equipment` (`equipment` = things in/at a panel such as surge suppressors and energy monitors)
+   - `type` = `outlet | light | fan | junction | furnace | appliance | equipment` (`appliance` = hardwired appliances such as the oven and microwave; `equipment` = things in/at a panel such as surge suppressors and energy monitors)
    - `subtype` (outlets: `duplex | gfci | quad | 14-50R`)
    - `floor`, `circuit_id`
    - `breaker` = the breaker number without the `G` prefix (`14`, `2/4` for `G2/G4`)
    - `panel` = `G` for garage subpanel circuits, otherwise NULL
-   - `panel_label` = short description; breaker descriptions are generated from these, so every fixture needs one
+   - `panel_label` = short description; breaker descriptions are generated from these, so every fixture except a junction needs one, and junctions must not have one
    - `id`, `notes` (optional)
 
-Things in the attic go on the floor 2 map at their plan position, with a note saying they are in the attic.
+The two wing attics are on floor 2 and are drawn normally. Things in the top attic (above floor 2) go on the floor 2 map at their plan position, with `notes` = "in top attic".
 
 ### Add a switch
 **switches** → **Add Point Feature**; `type` = `switch`, `subtype` = `spst | 3-way`, `floor`, `circuit_id` (`?` only if unknown, with a note explaining), `notes`.
@@ -121,7 +121,7 @@ This outputs `exports/circuits.csv` with columns:
 - `circuit_id`: The circuit identifier
 - `panel_labels`: Comma-separated list of unique panel labels for devices on that circuit
 
-Only electrical device types (`outlet`, `light`, `junction`, `fan`, `furnace`, `equipment`) are included, plus any panel with a `circuit_id` (e.g. the garage subpanel on `5/7`, labeled from its `notes`). You can optionally specify a different output path as an argument.
+Only electrical device types (`outlet`, `light`, `junction`, `fan`, `furnace`, `appliance`, `equipment`) are included, plus any panel with a `circuit_id` (e.g. the garage subpanel on `5/7`, labeled from its `notes`). You can optionally specify a different output path as an argument.
 
 ## 6) Color Legend (static)
 - Outlets/receptacles: **Red**
@@ -131,6 +131,8 @@ Only electrical device types (`outlet`, `light`, `junction`, `fan`, `furnace`, `
 - Panels: **Orange**
 - Junction boxes: **Green**
 - In-panel equipment: **Gray**
+- Furnaces: **Purple**
+- Hardwired appliances: **Brown**
 - Runs:
   - power: **Red**
   - data: **Blue**

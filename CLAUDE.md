@@ -16,6 +16,7 @@ The QGIS layers are the single source of truth. The Google Drive spreadsheet's E
 
 `check_data.py` rules worth knowing:
 - A breaker whose `notes` is exactly `empty slot` (case-insensitive) is an empty slot: `amps`/`protection` may be NULL and nothing may reference it. Every other breaker needs integer `amps` and a `protection` and must be referenced (fixture, switch, power run, or panel feed), regardless of notes.
+- Junctions must have no `panel_label`; every other fixture must have one.
 - `TODO` anywhere in any text field, and empty or whitespace-only strings, are errors.
 - `--data-dir PATH` audits another copy of the layers; the pre-commit hook uses it to audit the staged files (via `git checkout-index`), not the working tree.
 
@@ -24,7 +25,7 @@ The QGIS layers are the single source of truth. The Google Drive spreadsheet's E
 ### Data Layer (GeoJSON files in `data/`)
 - `breakers.geojson` - One row per breaker/slot, no geometry: `circuit_id`, `panel`, `amps`, `protection` (standard/AFCI/GFCI/DFCI), `audited`, `notes`
 - `panels.geojson` - Panels (`Main`, garage subpanel `G`); `circuit_id` = feeding breaker, `main_breaker_amps`, `slots`
-- `fixtures.geojson` - Outlets, lights, fans, junction boxes, furnace, in-panel `equipment`
+- `fixtures.geojson` - Outlets, lights, fans, junction boxes, furnaces, hardwired `appliance`s, in-panel `equipment`
 - `switches.geojson` - Wall switches (SPST, 3-way)
 - `runs.geojson` - Drawn wire/cable paths (power runs → breaker `circuit_id`; data runs → lan `id`)
 - `lan.geojson` - One point per network cable at its far end (`kind` jack/camera/ap/other); jacks on one wall plate share a `plate` value and identical coordinates
@@ -33,9 +34,9 @@ The QGIS layers are the single source of truth. The Google Drive spreadsheet's E
 ### Key Attributes
 - **circuit_id**: Breaker ID linking fixtures/switches/runs/panels to `breakers`. Main panel IDs are unprefixed (`14`, `9A`, `1/3` = 2-pole, A/B = tandem halves); garage subpanel IDs are `G`-prefixed (`G6`, `G1/G3`). The ID encodes the physical slot position.
 - **breaker** (fixtures): the ID without the `G` prefix; **panel** (fixtures): `G` for garage circuits, NULL for Main
-- **panel_label** (fixtures): short description; breaker descriptions are generated from these, so every fixture needs one
-- **floor**: Values are `basement`, `1`, `2` (attic items go on floor 2 at their plan position, noted "in attic")
-- **type/subtype**: fixtures type is outlet/light/fan/junction/furnace/equipment
+- **panel_label** (fixtures): short description; breaker descriptions are generated from these, so every fixture except a junction needs one, and junctions must not have one
+- **floor**: Values are `basement`, `1`, `2` (the two wing attics are on floor 2; items in the top attic above floor 2 go on the floor 2 map at their plan position, noted "in top attic")
+- **type/subtype**: fixtures type is outlet/light/fan/junction/furnace/appliance/equipment
 
 ### Scripts
 **PyQGIS (run in QGIS Python Console):**
@@ -64,7 +65,7 @@ Outputs to `exports/floor_basement.pdf`, `exports/floor_1.pdf`, `exports/floor_2
 ```bash
 python scripts/generate_circuit_csv.py
 ```
-Outputs `exports/circuits.csv` with circuit_id and associated panel_labels (fixture types outlet, light, junction, fan, furnace and equipment, plus subpanels fed from a circuit).
+Outputs `exports/circuits.csv` with circuit_id and associated panel_labels (fixture types outlet, light, junction, fan, furnace, appliance and equipment, plus subpanels fed from a circuit).
 
 ### Apply/reapply styles
 In QGIS Python Console, run `scripts/apply_static_styles.py`
@@ -88,4 +89,6 @@ clear_circuit_focus()    # Clear filter
 - Panels: Orange (#fb8c00)
 - Junction boxes: Green (#43a047)
 - In-panel equipment: Gray (#757575)
+- Furnaces: Purple (#8e24aa)
+- Hardwired appliances: Brown (#6d4c41)
 - Runs: power=Red, data=Blue, security=Yellow, av=Light blue

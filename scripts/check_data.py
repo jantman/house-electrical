@@ -35,7 +35,7 @@ FLOORS: set[str] = {"basement", "1", "2"}
 FLOOR_LAYERS: set[str] = {"fixtures", "switches", "runs", "panels", "lan"}
 EMPTY_SLOT: str = "empty slot"
 TODO_RE: re.Pattern[str] = re.compile(r"\bTODO\b", re.IGNORECASE)
-FIXTURE_TYPES: set[str] = {"outlet", "light", "junction", "fan", "furnace", "equipment"}
+FIXTURE_TYPES: set[str] = {"outlet", "light", "junction", "fan", "furnace", "appliance", "equipment"}
 PROTECTION: set[str] = {"standard", "AFCI", "GFCI", "DFCI"}
 RUN_TYPES: set[str] = {"power", "data", "security", "av"}
 LAN_KINDS: set[str] = {"jack", "camera", "ap", "other"}
@@ -165,7 +165,11 @@ def main(argv: list[str] | None = None) -> int:
         ftype: str | None = p.get("type")
         if ftype not in FIXTURE_TYPES:
             errors["fixtures"].append(f"invalid type {ftype!r} (LAN items belong in lan): {describe(f)}")
-        if not p.get("panel_label"):
+        # Junction boxes are not described on the panel label: they must have none.
+        if ftype == "junction":
+            if p.get("panel_label"):
+                errors["fixtures"].append(f"junction must not have a panel_label: {describe(f)}")
+        elif not p.get("panel_label"):
             errors["fixtures"].append(f"missing panel_label: {describe(f)}")
         if not cid:
             errors["fixtures"].append(f"missing circuit_id: {describe(f)}")

@@ -42,6 +42,8 @@ Two options:
 - Panels: **Orange**
 - Junction boxes: **Green**
 - In-panel equipment: **Gray**
+- Furnaces: **Purple**
+- Hardwired appliances: **Brown**
 - Runs:
   - power: **Red**
   - data: **Blue**

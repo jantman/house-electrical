@@ -27,6 +27,8 @@ COL = {
     "panel":   QColor("#fb8c00"),
     "junction":QColor("#43a047"),
     "equipment":QColor("#757575"),
+    "furnace": QColor("#8e24aa"),
+    "appliance":QColor("#6d4c41"),
     "default": QColor("#8e8e8e"),
     "run_power":    QColor("#d32f2f"),
     "run_data":     QColor("#1976d2"),
@@ -210,6 +212,12 @@ def style_fixtures():
     add_rule("Equipment (in-panel)",
              "lower(\"type\")='equipment'",
              "equipment", "electrical_junction_box.svg", svg_size_mm=5.0)
+    add_rule("Furnace",
+             "lower(\"type\")='furnace'",
+             "furnace", "electrical_junction_box.svg", svg_size_mm=5.0)
+    add_rule("Appliance (hardwired)",
+             "lower(\"type\")='appliance'",
+             "appliance", "electrical_junction_box.svg", svg_size_mm=5.0)
     add_rule("Junction box",
              "lower(\"type\")='junction'",
              "junction", "electrical_junction_box.svg", svg_size_mm=5.0)
