@@ -90,7 +90,7 @@ def describe(labels: set[str]) -> str:
 def git_rev() -> str:
     try:
         sha = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=PROJECT_DIR).decode().strip()
-        dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=PROJECT_DIR).strip()
+        dirty = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=PROJECT_DIR).strip()
         return sha + (" +dirty" if dirty else "")
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
