@@ -12,11 +12,11 @@ This is a QGIS-based electrical wiring documentation project for a house. It use
 
 After ANY change to `data/`, the QGIS project, or scripts that touch data, run `python scripts/check_data.py` and make it pass before committing. Never commit with failing checks (do not use `--no-verify`) unless Jason explicitly asks. The pre-commit hook (`git config core.hooksPath scripts/git-hooks`) enforces this.
 
-The QGIS layers are the single source of truth. The Google Drive spreadsheet's ElectricalCircuits data (amps, protection) now lives in the `breakers` layer and its LAN data in the `lan` layer; breaker descriptions are generated from fixture `panel_label` (`generate_circuit_csv.py`), and per-circuit max watts will come from Home Assistant later. Its Rack and AlarmDevices tabs are intentionally not tracked here. Every new breaker, fixture or network drop is added as features here, nowhere else.
+The QGIS layers are the single source of truth. The Google Drive spreadsheet's ElectricalCircuits data (amps, protection) now lives in the `breakers` layer and its LAN data in the `lan` layer; breaker descriptions are generated from fixture `panel_label` (`generate_circuit_csv.py`, `generate_panel_label.py`), and per-circuit max watts will come from Home Assistant later. Its Rack and AlarmDevices tabs are intentionally not tracked here. Every new breaker, fixture or network drop is added as features here, nowhere else.
 
 `check_data.py` rules worth knowing:
 - A breaker whose `notes` is exactly `empty slot` (case-insensitive) is an empty slot: `amps`/`protection` may be NULL and nothing may reference it. Every other breaker needs integer `amps` and a `protection` and must be referenced (fixture, switch, power run, or panel feed), regardless of notes.
-- Junctions must have no `panel_label`; every other fixture must have one.
+- Junctions must have no `panel_label`; every other fixture must have one, formatted `<Area> <item>[ <qualifier>]` with Area from `AREAS` in `check_data.py`.
 - Fixture `subtype` (exact case): outlets require `duplex`/`gfci`/`quad`/`14-50R`; fans may use `heater`; every other type must be NULL.
 - `TODO` anywhere in any text field, and empty or whitespace-only strings, are errors.
 - `--data-dir PATH` audits another copy of the layers; the pre-commit hook uses it to audit the staged files (via `git checkout-index`), not the working tree.
@@ -35,7 +35,7 @@ The QGIS layers are the single source of truth. The Google Drive spreadsheet's E
 ### Key Attributes
 - **circuit_id**: Breaker ID linking fixtures/switches/runs/panels to `breakers`. Main panel IDs are unprefixed (`14`, `9A`, `1/3` = 2-pole, A/B = tandem halves); garage subpanel IDs are `G`-prefixed (`G6`, `G1/G3`). The ID encodes the physical slot position.
 - **breaker** (fixtures): the ID without the `G` prefix; **panel** (fixtures): `G` for garage circuits, NULL for Main
-- **panel_label** (fixtures): short description; breaker descriptions are generated from these, so every fixture except a junction needs one, and junctions must not have one
+- **panel_label** (fixtures): `<Area> <item>[ <qualifier>]` (e.g. "Kitchen counter outlets left of sink"); Area must be in `AREAS` in `check_data.py`; item lowercase except proper nouns/codes; plural only when one label is shared by several fixtures. Every fixture except a junction needs one; junctions must not have one
 - **floor**: Values are `basement`, `1`, `2` (the two wing attics are on floor 2; items in the top attic above floor 2 go on the floor 2 map at their plan position, noted "in top attic")
 - **type/subtype**: fixtures type is outlet/light/fan/junction/furnace/appliance/equipment
 
@@ -49,6 +49,7 @@ The QGIS layers are the single source of truth. The Google Drive spreadsheet's E
 **Standalone Python:**
 - `scripts/check_data.py` - Mandatory consistency audit across all layers (see above)
 - `scripts/generate_circuit_csv.py` - Generates CSV of circuits with panel labels from fixtures and subpanels
+- `scripts/generate_panel_label.py` - Generates the main panel door directory PDF (reportlab), grouping fixture labels by area
 
 ### Icons
 SVG electrical symbols are stored in `DOTqgis/icons/`. Path configured via `ICON_DIR` in `apply_static_styles.py`.
@@ -67,6 +68,12 @@ Outputs to `exports/floor_basement.pdf`, `exports/floor_1.pdf`, `exports/floor_2
 python scripts/generate_circuit_csv.py
 ```
 Outputs `exports/circuits.csv` with circuit_id and associated panel_labels (fixture types outlet, light, junction, fan, furnace, appliance and equipment, plus subpanels fed from a circuit).
+
+### Generate the main panel door directory
+```bash
+python scripts/generate_panel_label.py
+```
+Outputs `exports/panel_label.pdf` (US Letter, trim to 7.5" wide). Generate from a clean committed tree; the footer records the git revision.
 
 ### Apply/reapply styles
 In QGIS Python Console, run `scripts/apply_static_styles.py`

@@ -58,7 +58,7 @@ git config core.hooksPath scripts/git-hooks
    - `floor`, `circuit_id`
    - `breaker` = the breaker number without the `G` prefix (`14`, `2/4` for `G2/G4`)
    - `panel` = `G` for garage subpanel circuits, otherwise NULL
-   - `panel_label` = short description; breaker descriptions are generated from these, so every fixture except a junction needs one, and junctions must not have one
+   - `panel_label` = `<Area> <item>[ <qualifier>]`, e.g. "Kitchen counter outlets left of sink". The area must be one of `AREAS` in `scripts/check_data.py` (add new rooms there). The item is lowercase except proper nouns and codes; use a plural only when one label is shared by several fixtures. Every fixture except a junction needs one, and junctions must not have one. The panel door directory is generated from these.
    - `id`, `notes` (optional)
 
 The two wing attics are on floor 2 and are drawn normally. Things in the top attic (above floor 2) go on the floor 2 map at their plan position, with `notes` = "in top attic".
@@ -123,7 +123,15 @@ This outputs `exports/circuits.csv` with columns:
 
 Only electrical device types (`outlet`, `light`, `junction`, `fan`, `furnace`, `appliance`, `equipment`) are included, plus any panel with a `circuit_id` (e.g. the garage subpanel on `5/7`, labeled from its `notes`). You can optionally specify a different output path as an argument.
 
-## 6) Color Legend (static)
+## 6) Print the Main Panel Door Directory
+
+```bash
+python scripts/generate_panel_label.py
+```
+
+Writes `exports/panel_label.pdf`: one US Letter page to trim to the 7.5" box and tape inside the main panel door. Odd slots are on the left and even on the right, in slot order. Each breaker's description groups its fixtures' `panel_label`s by area (junctions are left out), the footer shows the breaker `audited` date, and the font shrinks to fit one page. Run it from a clean, committed tree so the footer's git revision is accurate. Requires [reportlab](https://pypi.org/project/reportlab/) (Arch: `python-reportlab`).
+
+## 7) Color Legend (static)
 - Outlets/receptacles: **Red**
 - Lights: **Yellow**
 - LAN (plates, cameras, APs): **Blue**

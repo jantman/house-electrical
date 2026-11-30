@@ -42,6 +42,34 @@ FIXTURE_SUBTYPES: dict[str, set[str]] = {
     "outlet": {"duplex", "gfci", "quad", "14-50R"},
     "fan": {"heater"},
 }
+# Fixture panel_labels are "<Area> <item>[ <qualifier>]", where Area is one of
+# these, spelled exactly. The panel label groups each breaker's fixtures by
+# area. "Basement" is only for circuits that serve every basement room.
+AREAS: list[str] = [
+    "Exterior",
+    # floor 1
+    "Kitchen", "Breakfast room", "Dining room", "Living room", "Office",
+    "Laundry room", "Downstairs hall", "Downstairs hall bath", "Downstairs MBR",
+    "Downstairs MBR bath", "Stairs", "Garage",
+    # floor 2
+    "Upstairs hall", "Upstairs hall bath", "Upstairs MBR", "Upstairs MBR bath",
+    "Upstairs MBR attic", "Upstairs front BR", "Upstairs back BR", "Top attic",
+    # basement
+    "eShop", "HVAC room", "Door room", "Storage room", "Server closet",
+    "Basement hall", "Basement stairs", "Metal shop", "Woodshop", "Basement",
+    # in the main panel
+    "Main panel",
+]
+
+
+def split_area(label: str) -> tuple[str, str] | None:
+    """Split a panel_label into (area, item) by its longest matching area, or None."""
+    for area in sorted(AREAS, key=len, reverse=True):
+        if label.startswith(area + " ") and label[len(area) + 1:].strip():
+            return area, label[len(area) + 1:]
+    return None
+
+
 PROTECTION: set[str] = {"standard", "AFCI", "GFCI", "DFCI"}
 RUN_TYPES: set[str] = {"power", "data", "security", "av"}
 LAN_KINDS: set[str] = {"jack", "camera", "ap", "other"}
@@ -186,6 +214,10 @@ def main(argv: list[str] | None = None) -> int:
                 errors["fixtures"].append(f"junction must not have a panel_label: {describe(f)}")
         elif not p.get("panel_label"):
             errors["fixtures"].append(f"missing panel_label: {describe(f)}")
+        elif split_area(p["panel_label"]) is None:
+            errors["fixtures"].append(
+                f"panel_label {p['panel_label']!r} does not start with a known area (see AREAS): {describe(f)}"
+            )
         if not cid:
             errors["fixtures"].append(f"missing circuit_id: {describe(f)}")
             continue
