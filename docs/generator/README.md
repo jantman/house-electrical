@@ -14,7 +14,7 @@ It takes a few minutes. Run it from a clean, committed tree (the footer records 
 
 - **The plan** is in `scripts/generate_generator_guide.py`: `PHASES` (breakers to turn on, in order, with notes and estimates for circuits that have no sensor), `OFF` (breakers to leave off, with the reason) and the AC procedure (`AC_NEEDS`, `AC_THEN`). The script refuses to run if a breaker is in neither list, in both, or if a garage breaker comes before the garage feed 5/7.
 - **Circuit descriptions** come from the fixtures' `panel_label`s, as on the panel door directory.
-- **Numbers** come from `scripts/power_report.py`'s measurements of each breaker's `power_sensors` (see the README's power report section).
+- **Numbers** come from `scripts/power_report.py`'s measurements of each breaker's `power_sensors` (see the power report section of [docs/usage.md](../usage.md)).
 
 ## Equipment
 

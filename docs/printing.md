@@ -6,12 +6,12 @@ This pack gives you two layout templates and a PyQGIS export script to produce c
 ## Files
 - `layouts/PerFloor_Atlas.qpt` — generic per-floor layout (title, map, legend, footer)
 - `layouts/PerFloor_Circuit_Map.qpt` — circuit-focused layout
-- `scripts/generate_maps.py` — batch-export per-floor PDFs to `/home/jantman/GIT/house-electrical/exports`
+- `scripts/generate_maps.py` — batch-export per-floor PDFs to `exports/`
 
 ## Quick export (recommended)
 1) QGIS → **Plugins → Python Console → Show Editor**  
 2) Open `scripts/generate_maps.py` → **Run**  
-3) PDFs will appear under `/home/jantman/GIT/house-electrical/exports` as:
+3) PDFs will appear under `exports/` as:
    - `floor_basement.pdf`
    - `floor_1.pdf`
    - `floor_2.pdf`
