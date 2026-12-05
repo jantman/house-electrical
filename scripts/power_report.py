@@ -239,7 +239,7 @@ def write_csv(rows: list[Row], path: Path) -> None:
                        + ["; ".join(r.notes)])
 
 
-def write_pdf(rows: list[Row], path: Path, at: float) -> None:
+def write_pdf(rows: list[Row], path: Path, at: float, rev: str) -> None:
     page_w, page_h = landscape(TABLOID)
     margin = 0.4 * inch
     widths_in = [0.55, 0.45, 5.4, 0.55, 0.55, 0.6, 0.55, 0.6, 0.6, 0.5, 0.55, 0.8, 0.6, 2.0]
@@ -319,7 +319,7 @@ def write_pdf(rows: list[Row], path: Path, at: float) -> None:
     note.drawOn(c, x0, margin + 0.22 * inch)
     c.setFont("Helvetica", 7.5)
     c.drawString(x0, margin + 0.05 * inch,
-                 f"Generated {datetime.now():%Y-%m-%d} from {GITHUB_URL} as of {git_rev()}; "
+                 f"Generated {datetime.now():%Y-%m-%d} from {GITHUB_URL} as of {rev}; "
                  "data from Home Assistant via Prometheus")
     c.showPage()
     c.save()
@@ -329,6 +329,7 @@ def write_pdf(rows: list[Row], path: Path, at: float) -> None:
 def main() -> None:
     if not os.environ.get("PROMETHEUS_URL"):
         sys.exit("set PROMETHEUS_URL to the Prometheus base URL")
+    rev = git_rev()  # before writing outputs, which would make the tree dirty
     at = float(int(time.time()) // 60 * 60)
     rows = build_rows()
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -336,7 +337,7 @@ def main() -> None:
     CSV_OUT.parent.mkdir(parents=True, exist_ok=True)
     write_csv(rows, CSV_OUT)
     print(f"Wrote {CSV_OUT}")
-    write_pdf(rows, PDF_OUT, at)
+    write_pdf(rows, PDF_OUT, at, rev)
 
 
 if __name__ == "__main__":
