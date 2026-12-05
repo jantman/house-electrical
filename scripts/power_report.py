@@ -23,11 +23,13 @@ sustained peak) and that peak as a percentage of the breaker's rating
 the old and new IDs of an entity renamed in Home Assistant joined by "|"
 (each leg uses the highest of its IDs at each moment, since the old series
 can linger briefly after a rename). The legs are summed at each moment, so
-peaks are peaks of the total, not sums of each leg's peak. A circuit whose
-power reads far below current x 120 V (under 20% on average over the minutes
-when current x 120 V is above 50, the sign of an Emporia CT set to the wrong
-phase; idle electronics alone can read low) is reported from current x 120 V instead
-and marked "est". The Main panel's `power_sensors` gives the whole-house row.
+peaks are peaks of the total, not sums of each leg's peak. Any minute (or
+sample) where power reads under 20% of current x 120 V while that is above
+50 W (the sign of an Emporia CT set to the wrong phase; idle electronics
+alone can read low, hence the 50 W floor) uses current x 120 V instead, so a
+circuit's history stays usable across a CT fix. Rows where that happened are
+marked "est" with the share of loaded minutes affected. The Main panel's
+`power_sensors` gives the whole-house row.
 
 Writes exports/circuit_power.csv and exports/circuit_power.pdf (11x17
 landscape). The Prometheus base URL comes from the PROMETHEUS_URL environment
@@ -70,8 +72,9 @@ PDF_OUT: Path = PROJECT_DIR / "exports" / "circuit_power.pdf"
 WINDOW: str = "30d"
 PEAK_WINDOW: str = "365d"
 VOLTS: float = 120.0
-ESTIMATE_RATIO: float = 0.2  # W / (A x 120 V), in minutes above ESTIMATE_MIN_VA, below this => power reading is broken
+ESTIMATE_RATIO: float = 0.2  # W / (A x 120 V) below this, with A x 120 V above ESTIMATE_MIN_VA => power reading is broken
 ESTIMATE_MIN_VA: float = 50.0
+ESTIMATE_NOTE_PCT: float = 1.0  # mark a row "est" when more than this % of loaded minutes were substituted
 PANEL_ORDER: list[str] = ["Main", "G"]
 
 COLUMNS: list[str] = [
@@ -144,14 +147,23 @@ def measure(row: Row, at: float) -> None:
     if n_power and n_current == n_power:
         current = f"max({selector('hass_sensor_current_a', currents)})"
         va = f"({legs_sum('hass_sensor_current_a', current_legs)} * {VOLTS})"
+        va_1m = f"({legs_sum('hass_sensor_current_a', current_legs, 'avg_over_time({}[1m])')} * {VOLTS})"
+        bad = f"(({power} < ({va} * {ESTIMATE_RATIO})) and ({va} > {ESTIMATE_MIN_VA}))"
         loaded = f"({va} > {ESTIMATE_MIN_VA})"
-        avg_power = prom(f"avg_over_time(({power} and on () {loaded})[{WINDOW}:1m])", at)
-        avg_va = prom(f"avg_over_time({loaded}[{WINDOW}:1m])", at)
-        if avg_va and (avg_power or 0.0) < ESTIMATE_RATIO * avg_va:
-            estimated = True
-            power = va
-            power_1m = f"({legs_sum('hass_sensor_current_a', current_legs, 'avg_over_time({}[1m])')} * {VOLTS})"
-            row.notes.append(f"est: power reads ~0, W = A x {VOLTS:.0f} V (check CT phase)")
+        pct: dict[str, float] = {}
+        for window in (WINDOW, PEAK_WINDOW):
+            n_bad = prom(f"count_over_time({bad}[{window}:1m])", at) or 0.0
+            n_loaded = prom(f"count_over_time({loaded}[{window}:1m])", at) or 0.0
+            pct[window] = 100 * n_bad / n_loaded if n_loaded else 0.0
+        if max(pct.values()) > ESTIMATE_NOTE_PCT:
+            estimated = pct[WINDOW] > ESTIMATE_NOTE_PCT
+            row.notes.append(
+                f"est: W = A x {VOLTS:.0f} V in {pct[WINDOW]:.0f}% ({WINDOW}) / {pct[PEAK_WINDOW]:.0f}% ({PEAK_WINDOW}) "
+                "of loaded minutes where power read ~0 (CT phase)"
+            )
+        bad_1m = f"(({power_1m} < ({va_1m} * {ESTIMATE_RATIO})) and ({va_1m} > {ESTIMATE_MIN_VA}))"
+        power = f"(({power} unless {bad}) or {va})"
+        power_1m = f"(({power_1m} unless {bad_1m}) or {va_1m})"
     else:
         # 120 V per leg; 240 V for a single sensor covering both legs (the whole-house total)
         volts = VOLTS * 2 if row.poles == 2 and len(legs) == 1 else VOLTS
@@ -300,7 +312,7 @@ def write_pdf(rows: list[Row], path: Path, at: float) -> None:
         "Idle = 5th percentile. Active = average while above idle + max(10 W, 10%). "
         "Sustained peak = highest 1-minute average; % of rating = sustained peak / (amps x 120 V, x2 for 2-pole). "
         "2-pole: legs summed at each moment; amps = higher leg. ~ = current from W / 120 V. "
-        "Italic = estimated from current x 120 V. Grey = no sensor. % of rating shaded at 80%+, darker at 100%+."
+        "Italic = includes minutes estimated from current x 120 V (see Notes). Grey = no sensor. % of rating shaded at 80%+, darker at 100%+."
     )
     note = Paragraph(legend, ParagraphStyle("legend", fontName="Helvetica", fontSize=7.5, leading=9))
     note.wrap(sum(widths), inch)
