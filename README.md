@@ -141,7 +141,7 @@ Writes `exports/circuit_power.csv` and `exports/circuit_power.pdf` (one 11x17 la
 
 Which sensors belong to which breaker is the `power_sensors` field on `breakers`: Home Assistant entity IDs, comma-separated with no spaces, one per leg on a 2-pole breaker (`sensor.emporia_energy_dryer1_power,sensor.emporia_energy_dryer3_power`). List only sensors that measure the whole circuit. `power_sensors` on the `Main` panel gives the whole-house row. If an entity is renamed in Home Assistant, keep the old ID and add the new one joined by `|` (`sensor.servers31_power|sensor.servers31b_power`) so the year of history is kept. The report uses the higher of the two at each moment, because the old series can keep reporting for a few minutes after a rename.
 
-A circuit whose power reads near zero while its current doesn't (an Emporia CT set to the wrong phase) is reported from current x 120 V and marked as an estimate. Commit the outputs from a clean tree, as with the panel directory.
+Any minute where a circuit's power reads near zero while its current doesn't (an Emporia CT set to the wrong phase) uses current x 120 V instead, so history from before a CT fix stays usable; the Notes column gives the share of minutes estimated. Commit the outputs from a clean tree, as with the panel directory.
 
 ## 8) Color Legend (static)
 - Outlets/receptacles: **Red**
