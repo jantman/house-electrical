@@ -19,8 +19,9 @@ plus, over the last 365 days, the highest 1-minute average power (the
 sustained peak) and that peak as a percentage of the breaker's rating
 (amps x 120 V, or 240 V for 2-pole).
 
-2-pole breakers list one sensor per leg; the legs are summed at each moment,
-so peaks are peaks of the total, not sums of each leg's peak. A circuit whose
+2-pole breakers list one sensor per leg; the legs are summed at each moment
+(as are the old and new IDs of an entity renamed in Home Assistant, which
+never overlap), so peaks are peaks of the total, not sums of each leg's peak. A circuit whose
 power reads far below current x 120 V (under 20% on average over the minutes
 when current x 120 V is above 50, the sign of an Emporia CT set to the wrong
 phase; idle electronics alone can read low) is reported from current x 120 V instead
@@ -120,7 +121,11 @@ def measure(row: Row, at: float) -> None:
     power = f"sum({selector('hass_sensor_power_w', sensors)})"
     power_1m = f"sum({selector('hass_sensor_power_w', sensors, 'avg_over_time({}[1m])')})"
     estimated = False
-    if prom(f"count({selector('hass_sensor_current_a', currents)})", at) == len(sensors):
+    # Current sensors are used when every power sensor with data in the window
+    # has a matching one (an entity renamed in HA leaves an old, stopped pair).
+    n_power = prom(f"count({selector('hass_sensor_power_w', sensors, f'last_over_time({{}}[{WINDOW}])')})", at)
+    n_current = prom(f"count({selector('hass_sensor_current_a', currents, f'last_over_time({{}}[{WINDOW}])')})", at)
+    if n_power and n_current == n_power:
         current = f"max({selector('hass_sensor_current_a', currents)})"
         va = f"(sum({selector('hass_sensor_current_a', currents)}) * {VOLTS})"
         loaded = f"({va} > {ESTIMATE_MIN_VA})"
@@ -132,8 +137,8 @@ def measure(row: Row, at: float) -> None:
             power_1m = f"(sum({selector('hass_sensor_current_a', currents, 'avg_over_time({}[1m])')}) * {VOLTS})"
             row.notes.append(f"est: power reads ~0, W = A x {VOLTS:.0f} V (check CT phase)")
     else:
-        # per-sensor volts: 120 V per leg, or 240 V for one sensor covering both legs
-        volts = VOLTS * row.poles / len(sensors)
+        # 120 V per leg; 240 V for a single sensor covering both legs (the whole-house total)
+        volts = VOLTS * 2 if row.poles == 2 and len(sensors) == 1 else VOLTS
         current = f"(max({selector('hass_sensor_power_w', sensors)}) / {volts})"
         row.notes.append("~A = W / V (no current sensor)")
 
