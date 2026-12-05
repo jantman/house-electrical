@@ -92,6 +92,7 @@ class Row:
     poles: int = 1
     values: dict[str, float | None] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
+    power_1m: str = ""  # PromQL: the circuit's 1-minute average power, set by measure()
 
 
 def prom(query: str, at: float) -> float | None:
@@ -183,6 +184,7 @@ def measure(row: Row, at: float) -> None:
         v["Device avg W"] = prom(f"avg_over_time(({legs_sum('hass_sensor_power_w', avg_legs)})[{WINDOW}:1m])", at)
     v["Avg A"] = prom(f"avg_over_time(({current})[{WINDOW}:1m])", at)
     v["Peak A"] = prom(f"max_over_time(({current})[{WINDOW}:15s])", at)
+    row.power_1m = power_1m
     v["Sustained peak W (365d)"] = prom(f"max_over_time(({power_1m})[{PEAK_WINDOW}:1m])", at)
     first = prom(f"min_over_time(timestamp({power})[{PEAK_WINDOW}:1h])", at)
     if first is not None and at - first > 0 and at - first < 360 * 86400:
@@ -326,14 +328,25 @@ def write_pdf(rows: list[Row], path: Path, at: float, rev: str) -> None:
     print(f"Wrote {path} ({font_size}pt; table {th / inch:.1f}in of {avail_h / inch:.1f}in)")
 
 
+def measure_all(at: float) -> list[Row]:
+    rows = build_rows()
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(lambda r: measure(r, at), [r for r in rows if r.legs]))
+    return rows
+
+
+def sum_series(exprs: list[str]) -> str:
+    """Sum label-less expressions at each moment, counting whichever have data."""
+    parts = [f'label_replace({e}, "part", "{i}", "", "")' for i, e in enumerate(exprs)]
+    return "sum(" + " or ".join(parts) + ")"
+
+
 def main() -> None:
     if not os.environ.get("PROMETHEUS_URL"):
         sys.exit("set PROMETHEUS_URL to the Prometheus base URL")
     rev = git_rev()  # before writing outputs, which would make the tree dirty
     at = float(int(time.time()) // 60 * 60)
-    rows = build_rows()
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        list(pool.map(lambda r: measure(r, at), [r for r in rows if r.legs]))
+    rows = measure_all(at)
     CSV_OUT.parent.mkdir(parents=True, exist_ok=True)
     write_csv(rows, CSV_OUT)
     print(f"Wrote {CSV_OUT}")

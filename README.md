@@ -143,7 +143,15 @@ Which sensors belong to which breaker is the `power_sensors` field on `breakers`
 
 Any minute where a circuit's power reads near zero while its current doesn't (an Emporia CT set to the wrong phase) uses current x 120 V instead, so history from before a CT fix stays usable; the Notes column gives the share of minutes estimated. Commit the outputs from a clean tree, as with the panel directory.
 
-## 8) Color Legend (static)
+## 8) Generator Guide
+
+```bash
+PROMETHEUS_URL=http://your-prometheus:9090 python scripts/generate_generator_guide.py
+```
+
+Writes `docs/generator/guide.md` and `exports/generator_guide.pdf` (US Letter, kept with the main panel): which breakers to turn on when running on the generator, in order, and which to leave off. The plan itself is in the script; see [docs/generator/README.md](docs/generator/README.md).
+
+## 9) Color Legend (static)
 - Outlets/receptacles: **Red**
 - Lights: **Yellow**
 - LAN (plates, cameras, APs): **Blue**

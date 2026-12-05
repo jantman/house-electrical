@@ -52,6 +52,7 @@ The QGIS layers are the single source of truth. The Google Drive spreadsheet's E
 - `scripts/generate_circuit_csv.py` - Generates CSV of circuits with panel labels from fixtures and subpanels
 - `scripts/generate_panel_label.py` - Generates the main panel door directory PDF (reportlab), grouping fixture labels by area
 - `scripts/power_report.py` - Per-circuit power usage CSV and 11x17 PDF from Prometheus (`PROMETHEUS_URL` env var; never commit the URL, the repo is public)
+- `scripts/generate_generator_guide.py` - Generator circuit enable guide (`docs/generator/guide.md` + `exports/generator_guide.pdf`); the plan (`PHASES`, `OFF`, AC procedure) lives in the script and must cover every breaker. See `docs/generator/README.md`
 
 ### Icons
 SVG electrical symbols are stored in `DOTqgis/icons/`. Path configured via `ICON_DIR` in `apply_static_styles.py`.
