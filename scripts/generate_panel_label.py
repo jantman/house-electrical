@@ -96,8 +96,8 @@ def git_rev() -> str:
         return "unknown"
 
 
-def build_rows() -> tuple[list[tuple[str, str]], list[tuple[str, str]], list[str]]:
-    breakers = [b for b in load("breakers") if b["panel"] == PANEL]
+def descriptions(breakers: list[dict[str, Any]]) -> dict[str, str]:
+    """Paragraph markup describing each breaker: subpanels it feeds, then its fixtures by area."""
     labels: dict[str, set[str]] = defaultdict(set)
     for fx in load("fixtures"):
         if fx.get("type") != "junction" and fx.get("panel_label") and fx.get("circuit_id"):
@@ -106,15 +106,24 @@ def build_rows() -> tuple[list[tuple[str, str]], list[tuple[str, str]], list[str
     for panel in load("panels"):
         if panel.get("circuit_id"):
             feeds[panel["circuit_id"]].append(html.escape(panel.get("notes") or f"Subpanel {panel['id']}"))
+    out: dict[str, str] = {}
+    for b in breakers:
+        cid: str = b["circuit_id"]
+        if (b.get("notes") or "").strip().lower() == "empty slot":
+            out[cid] = "(empty)"
+        else:
+            out[cid] = "; ".join(feeds[cid] + ([describe(labels[cid])] if labels[cid] else []))
+    return out
+
+
+def build_rows() -> tuple[list[tuple[str, str]], list[tuple[str, str]], list[str]]:
+    breakers = [b for b in load("breakers") if b["panel"] == PANEL]
+    text = descriptions(breakers)
     odd: list[tuple[str, str]] = []
     even: list[tuple[str, str]] = []
     for b in sorted(breakers, key=lambda b: slot_key(b["circuit_id"])):
         cid: str = b["circuit_id"]
-        if (b.get("notes") or "").strip().lower() == "empty slot":
-            text = "(empty)"
-        else:
-            text = "; ".join(feeds[cid] + ([describe(labels[cid])] if labels[cid] else []))
-        (odd if slot_key(cid)[0] % 2 else even).append((cid, text))
+        (odd if slot_key(cid)[0] % 2 else even).append((cid, text[cid]))
     audited = sorted({b["audited"] for b in breakers if b.get("audited")})
     return odd, even, audited
 

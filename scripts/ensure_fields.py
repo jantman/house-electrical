@@ -53,6 +53,7 @@ ensure_fields('panels', [
     ('floor', QVariant.String),
     ('main_breaker_amps', QVariant.Int),
     ('slots', QVariant.Int),
+    ('power_sensors', QVariant.String),  # comma-separated HA power entity IDs
 ])
 
 ensure_fields('runs', [
@@ -87,6 +88,7 @@ ensure_fields('breakers', [
     ('protection', QVariant.String),  # standard | AFCI | GFCI | DFCI
     ('audited', QVariant.Date),
     ('notes', QVariant.String),
+    ('power_sensors', QVariant.String),  # comma-separated HA power entity IDs
 ])
 
 print("Done.")

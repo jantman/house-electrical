@@ -12,20 +12,21 @@ This is a QGIS-based electrical wiring documentation project for a house. It use
 
 After ANY change to `data/`, the QGIS project, or scripts that touch data, run `python scripts/check_data.py` and make it pass before committing. Never commit with failing checks (do not use `--no-verify`) unless Jason explicitly asks. The pre-commit hook (`git config core.hooksPath scripts/git-hooks`) enforces this.
 
-The QGIS layers are the single source of truth. The Google Drive spreadsheet's ElectricalCircuits data (amps, protection) now lives in the `breakers` layer and its LAN data in the `lan` layer; breaker descriptions are generated from fixture `panel_label` (`generate_circuit_csv.py`, `generate_panel_label.py`), and per-circuit max watts will come from Home Assistant later. Its Rack and AlarmDevices tabs are intentionally not tracked here. Every new breaker, fixture or network drop is added as features here, nowhere else.
+The QGIS layers are the single source of truth. The Google Drive spreadsheet's ElectricalCircuits data (amps, protection) now lives in the `breakers` layer and its LAN data in the `lan` layer; breaker descriptions are generated from fixture `panel_label` (`generate_circuit_csv.py`, `generate_panel_label.py`), and per-circuit power usage comes from Home Assistant via Prometheus (`power_report.py`, mapped by `breakers.power_sensors`). Its Rack and AlarmDevices tabs are intentionally not tracked here. Every new breaker, fixture or network drop is added as features here, nowhere else.
 
 `check_data.py` rules worth knowing:
 - A breaker whose `notes` is exactly `empty slot` (case-insensitive) is an empty slot: `amps`/`protection` may be NULL and nothing may reference it. Every other breaker needs integer `amps` and a `protection` and must be referenced (fixture, switch, power run, or panel feed), regardless of notes.
 - Junctions must have no `panel_label`; every other fixture must have one, formatted `<Area> <item>[ <qualifier>]` with Area from `AREAS` in `check_data.py`.
 - Fixture `subtype` (exact case): outlets require `duplex`/`gfci`/`quad`/`14-50R`; fans may use `heater`; every other type must be NULL.
+- `power_sensors` (breakers, panels): NULL or comma-separated `sensor.*` entity IDs, no spaces, each used once; not on empty slots.
 - `TODO` anywhere in any text field, and empty or whitespace-only strings, are errors.
 - `--data-dir PATH` audits another copy of the layers; the pre-commit hook uses it to audit the staged files (via `git checkout-index`), not the working tree.
 
 ## Architecture
 
 ### Data Layer (GeoJSON files in `data/`)
-- `breakers.geojson` - One row per breaker/slot, no geometry: `circuit_id`, `panel`, `amps`, `protection` (standard/AFCI/GFCI/DFCI), `audited`, `notes`
-- `panels.geojson` - Panels (`Main`, garage subpanel `G`); `circuit_id` = feeding breaker, `main_breaker_amps`, `slots`
+- `breakers.geojson` - One row per breaker/slot, no geometry: `circuit_id`, `panel`, `amps`, `protection` (standard/AFCI/GFCI/DFCI), `audited`, `notes`, `power_sensors` (comma-separated HA power entity IDs, one per leg)
+- `panels.geojson` - Panels (`Main`, garage subpanel `G`); `circuit_id` = feeding breaker, `main_breaker_amps`, `slots`, `power_sensors` (Main: whole-house entity)
 - `fixtures.geojson` - Outlets, lights, fans, junction boxes, furnaces, hardwired `appliance`s, in-panel `equipment`
 - `switches.geojson` - Wall switches (SPST, 3-way)
 - `runs.geojson` - Drawn wire/cable paths (power runs → breaker `circuit_id`; data runs → lan `id`)
@@ -50,6 +51,7 @@ The QGIS layers are the single source of truth. The Google Drive spreadsheet's E
 - `scripts/check_data.py` - Mandatory consistency audit across all layers (see above)
 - `scripts/generate_circuit_csv.py` - Generates CSV of circuits with panel labels from fixtures and subpanels
 - `scripts/generate_panel_label.py` - Generates the main panel door directory PDF (reportlab), grouping fixture labels by area
+- `scripts/power_report.py` - Per-circuit power usage CSV and 11x17 PDF from Prometheus (`PROMETHEUS_URL` env var; never commit the URL, the repo is public)
 
 ### Icons
 SVG electrical symbols are stored in `DOTqgis/icons/`. Path configured via `ICON_DIR` in `apply_static_styles.py`.
@@ -74,6 +76,12 @@ Outputs `exports/circuits.csv` with circuit_id and associated panel_labels (fixt
 python scripts/generate_panel_label.py
 ```
 Outputs `exports/panel_label.pdf` (US Letter, trim to 7.5" wide). Generate from a clean committed tree; the footer records the git revision.
+
+### Generate the circuit power usage report
+```bash
+PROMETHEUS_URL=... python scripts/power_report.py
+```
+Outputs `exports/circuit_power.csv` and `exports/circuit_power.pdf` (11x17 landscape). Generate from a clean committed tree.
 
 ### Apply/reapply styles
 In QGIS Python Console, run `scripts/apply_static_styles.py`

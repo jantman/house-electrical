@@ -47,7 +47,7 @@ git config core.hooksPath scripts/git-hooks
 
 ### Add a breaker
 1. Open the **breakers** attribute table → **Toggle Editing** → **Add Feature**.
-2. Fill in `circuit_id`, `panel` (`Main` or `G`), `amps`, `protection` (`standard | AFCI | GFCI | DFCI`), `audited` (date you checked it), `notes` (exactly `empty slot` marks an unused slot; see above).
+2. Fill in `circuit_id`, `panel` (`Main` or `G`), `amps`, `protection` (`standard | AFCI | GFCI | DFCI`), `audited` (date you checked it), `notes` (exactly `empty slot` marks an unused slot; see above), and `power_sensors` if Home Assistant monitors it (see section 7).
 3. Add the fixtures on it (below). A breaker with nothing on it must have a note saying why.
 
 ### Add a fixture (outlet, light, fan, junction box, furnace, appliance, equipment)
@@ -75,7 +75,7 @@ One point per cable, at the cable's far end:
 - `connected_to` = the cable ID a device hangs off via a patch cord (e.g. an AP patched into a jack)
 
 ### Panels
-**panels** → **Add Point Feature**; `id`, `location`, `floor`, `circuit_id` (the breaker feeding a subpanel, e.g. `5/7`; NULL for `Main`), `main_breaker_amps`, `slots`, `notes`.
+**panels** → **Add Point Feature**; `id`, `location`, `floor`, `circuit_id` (the breaker feeding a subpanel, e.g. `5/7`; NULL for `Main`), `main_breaker_amps`, `slots`, `notes`, `power_sensors` (on `Main`: the whole-house power entity).
 
 ### Runs (wires/cable paths)
 **runs** → **Add Line Feature**, digitize along walls; `run_type` = `power | data | security | av`, `floor`, `circuit_id` (breaker ID for power runs, lan cable `id` for data runs), `notes`.
@@ -131,7 +131,19 @@ python scripts/generate_panel_label.py
 
 Writes `exports/panel_label.pdf`: one US Letter page to trim to the 7.5" box and tape inside the main panel door. Odd slots are on the left and even on the right, in slot order. Each breaker's description groups its fixtures' `panel_label`s by area (junctions are left out), the footer shows the breaker `audited` date, and the font shrinks to fit one page. Run it from a clean, committed tree so the footer's git revision is accurate. Requires [reportlab](https://pypi.org/project/reportlab/) (Arch: `python-reportlab`).
 
-## 7) Color Legend (static)
+## 7) Circuit Power Usage Report
+
+```bash
+PROMETHEUS_URL=http://your-prometheus:9090 python scripts/power_report.py
+```
+
+Writes `exports/circuit_power.csv` and `exports/circuit_power.pdf` (one 11x17 landscape page): one row per breaker, with power and current statistics over the last 30 days and the sustained peak (highest 1-minute average) over the last 365 days as a percentage of the breaker rating. The legend on the sheet defines each column. Data comes from Home Assistant's `hass_sensor_power_w` and `hass_sensor_current_a` metrics in Prometheus.
+
+Which sensors belong to which breaker is the `power_sensors` field on `breakers`: Home Assistant entity IDs, comma-separated with no spaces, one per leg on a 2-pole breaker (`sensor.emporia_energy_dryer1_power,sensor.emporia_energy_dryer3_power`). List only sensors that measure the whole circuit. `power_sensors` on the `Main` panel gives the whole-house row. If an entity is renamed in Home Assistant, list the old and new IDs together so the year of history is kept; the two series don't overlap, so summing them is safe.
+
+A circuit whose power reads near zero while its current doesn't (an Emporia CT set to the wrong phase) is reported from current x 120 V and marked as an estimate. Commit the outputs from a clean tree, as with the panel directory.
+
+## 8) Color Legend (static)
 - Outlets/receptacles: **Red**
 - Lights: **Yellow**
 - LAN (plates, cameras, APs): **Blue**

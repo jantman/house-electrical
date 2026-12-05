@@ -17,6 +17,10 @@ slot: it may have no amps/protection and must not be referenced by anything.
 Every other breaker needs amps and protection and must be referenced by a
 fixture, switch, power run or panel feed.
 
+power_sensors (breakers and panels) is NULL or a comma-separated list of Home
+Assistant power entity IDs (sensor.*), each used at most once; one per leg on
+a 2-pole breaker. An empty slot may not have any.
+
 Author: Jason Antman
 Copyright 2026 Jason Antman
 """
@@ -35,6 +39,7 @@ FLOORS: set[str] = {"basement", "1", "2"}
 FLOOR_LAYERS: set[str] = {"fixtures", "switches", "runs", "panels", "lan"}
 EMPTY_SLOT: str = "empty slot"
 TODO_RE: re.Pattern[str] = re.compile(r"\bTODO\b", re.IGNORECASE)
+POWER_SENSOR_RE: re.Pattern[str] = re.compile(r"sensor\.[a-z0-9_]+")
 FIXTURE_TYPES: set[str] = {"outlet", "light", "junction", "fan", "furnace", "appliance", "equipment"}
 # Allowed fixture subtypes per type (exact case); outlets need one, other
 # types may only use the listed values or NULL.
@@ -332,6 +337,28 @@ def main(argv: list[str] | None = None) -> int:
             errors["breakers"].append(
                 f"{cid}: nothing references this breaker (add features, or set notes to {EMPTY_SLOT!r})"
             )
+
+    # ---- power_sensors (breakers, panels) ----
+    sensor_owner: dict[str, str] = {}
+    for layer, key in (("breakers", "circuit_id"), ("panels", "id")):
+        for f in layers[layer]:
+            p = f["properties"]
+            value: Any = p.get("power_sensors")
+            if value is None:
+                continue
+            owner = f"{layer} {p.get(key)!r}"
+            if layer == "breakers" and is_empty_slot(f):
+                errors[layer].append(f"{owner}: empty slot has power_sensors")
+            for ent in str(value).split(","):
+                if not POWER_SENSOR_RE.fullmatch(ent):
+                    errors[layer].append(
+                        f"{owner}: power_sensors entry {ent!r} is not an entity ID like sensor.x_power "
+                        "(comma-separated, no spaces)"
+                    )
+                elif ent in sensor_owner:
+                    errors[layer].append(f"{owner}: power sensor {ent} is already used by {sensor_owner[ent]}")
+                else:
+                    sensor_owner[ent] = owner
 
     total: int = sum(len(v) for v in errors.values())
     if not total:

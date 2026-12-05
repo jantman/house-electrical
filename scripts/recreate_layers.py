@@ -23,13 +23,13 @@ LAYERS: dict[str, tuple[str, list[tuple[str, FieldType]]]] = {
     "switches": ("Point", [("id", S), ("type", S), ("subtype", S), ("floor", S), ("circuit_id", S),
                            ("notes", S)]),
     "panels":   ("Point", [("id", S), ("location", S), ("circuit_id", S), ("notes", S), ("floor", S),
-                           ("main_breaker_amps", QVariant.Int), ("slots", QVariant.Int)]),
+                           ("main_breaker_amps", QVariant.Int), ("slots", QVariant.Int), ("power_sensors", S)]),
     "runs":     ("LineString", [("id", S), ("run_type", S), ("floor", S), ("circuit_id", S), ("notes", S)]),
     "lan":      ("Point", [("id", S), ("kind", S), ("plate", S), ("floor", S), ("from", S), ("location", S),
                            ("length_ft", QVariant.Int), ("installed", QVariant.Date), ("cable_type", S),
                            ("color", S), ("route", S), ("speed_test", S), ("notes", S), ("connected_to", S)]),
     "breakers": ("None", [("circuit_id", S), ("panel", S), ("amps", QVariant.Int), ("protection", S),
-                          ("audited", QVariant.Date), ("notes", S)]),
+                          ("audited", QVariant.Date), ("notes", S), ("power_sensors", S)]),
 }
 
 def mem_layer(geom: str, name: str, crs: QgsCoordinateReferenceSystem,
