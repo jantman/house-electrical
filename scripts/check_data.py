@@ -18,8 +18,9 @@ Every other breaker needs amps and protection and must be referenced by a
 fixture, switch, power run or panel feed.
 
 power_sensors (breakers and panels) is NULL or a comma-separated list of Home
-Assistant power entity IDs (sensor.*), each used at most once; one per leg on
-a 2-pole breaker. An empty slot may not have any.
+Assistant power entity IDs (sensor.*), one per leg on a 2-pole breaker; a leg
+may list an entity's old and new IDs joined by "|" after a rename. Each ID is
+used at most once, and an empty slot may not have any.
 
 Author: Jason Antman
 Copyright 2026 Jason Antman
@@ -349,11 +350,11 @@ def main(argv: list[str] | None = None) -> int:
             owner = f"{layer} {p.get(key)!r}"
             if layer == "breakers" and is_empty_slot(f):
                 errors[layer].append(f"{owner}: empty slot has power_sensors")
-            for ent in str(value).split(","):
+            for ent in (e for leg in str(value).split(",") for e in leg.split("|")):
                 if not POWER_SENSOR_RE.fullmatch(ent):
                     errors[layer].append(
                         f"{owner}: power_sensors entry {ent!r} is not an entity ID like sensor.x_power "
-                        "(comma-separated, no spaces)"
+                        "(legs comma-separated, renamed IDs joined by |, no spaces)"
                     )
                 elif ent in sensor_owner:
                     errors[layer].append(f"{owner}: power sensor {ent} is already used by {sensor_owner[ent]}")

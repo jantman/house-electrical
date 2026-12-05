@@ -18,14 +18,14 @@ The QGIS layers are the single source of truth. The Google Drive spreadsheet's E
 - A breaker whose `notes` is exactly `empty slot` (case-insensitive) is an empty slot: `amps`/`protection` may be NULL and nothing may reference it. Every other breaker needs integer `amps` and a `protection` and must be referenced (fixture, switch, power run, or panel feed), regardless of notes.
 - Junctions must have no `panel_label`; every other fixture must have one, formatted `<Area> <item>[ <qualifier>]` with Area from `AREAS` in `check_data.py`.
 - Fixture `subtype` (exact case): outlets require `duplex`/`gfci`/`quad`/`14-50R`; fans may use `heater`; every other type must be NULL.
-- `power_sensors` (breakers, panels): NULL or comma-separated `sensor.*` entity IDs, no spaces, each used once; not on empty slots.
+- `power_sensors` (breakers, panels): NULL or comma-separated `sensor.*` entity IDs (one per leg; an entity's old and new IDs after a rename joined by `|`), no spaces, each used once; not on empty slots.
 - `TODO` anywhere in any text field, and empty or whitespace-only strings, are errors.
 - `--data-dir PATH` audits another copy of the layers; the pre-commit hook uses it to audit the staged files (via `git checkout-index`), not the working tree.
 
 ## Architecture
 
 ### Data Layer (GeoJSON files in `data/`)
-- `breakers.geojson` - One row per breaker/slot, no geometry: `circuit_id`, `panel`, `amps`, `protection` (standard/AFCI/GFCI/DFCI), `audited`, `notes`, `power_sensors` (comma-separated HA power entity IDs, one per leg)
+- `breakers.geojson` - One row per breaker/slot, no geometry: `circuit_id`, `panel`, `amps`, `protection` (standard/AFCI/GFCI/DFCI), `audited`, `notes`, `power_sensors` (HA power entity IDs: one per leg, comma-separated; `old|new` after a rename)
 - `panels.geojson` - Panels (`Main`, garage subpanel `G`); `circuit_id` = feeding breaker, `main_breaker_amps`, `slots`, `power_sensors` (Main: whole-house entity)
 - `fixtures.geojson` - Outlets, lights, fans, junction boxes, furnaces, hardwired `appliance`s, in-panel `equipment`
 - `switches.geojson` - Wall switches (SPST, 3-way)

@@ -19,9 +19,11 @@ plus, over the last 365 days, the highest 1-minute average power (the
 sustained peak) and that peak as a percentage of the breaker's rating
 (amps x 120 V, or 240 V for 2-pole).
 
-2-pole breakers list one sensor per leg; the legs are summed at each moment
-(as are the old and new IDs of an entity renamed in Home Assistant, which
-never overlap), so peaks are peaks of the total, not sums of each leg's peak. A circuit whose
+`power_sensors` lists one entry per leg, comma-separated; an entry may list
+the old and new IDs of an entity renamed in Home Assistant joined by "|"
+(each leg uses the highest of its IDs at each moment, since the old series
+can linger briefly after a rename). The legs are summed at each moment, so
+peaks are peaks of the total, not sums of each leg's peak. A circuit whose
 power reads far below current x 120 V (under 20% on average over the minutes
 when current x 120 V is above 50, the sign of an Emporia CT set to the wrong
 phase; idle electronics alone can read low) is reported from current x 120 V instead
@@ -83,7 +85,7 @@ class Row:
     circuit: str
     amps: int | None
     description: str  # Paragraph markup
-    sensors: list[str]
+    legs: list[list[str]]  # per leg: entity IDs (old|new after a rename)
     poles: int = 1
     values: dict[str, float | None] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
@@ -115,11 +117,25 @@ def selector(metric: str, entities: list[str], inner: str = "{}") -> str:
     return f'max by (entity) ({inner.format(metric + "{entity=~" + chr(34) + regex + chr(34) + "}")})'
 
 
+def legs_sum(metric: str, legs: list[list[str]], inner: str = "{}") -> str:
+    """Sum over legs of each leg's highest series (its IDs are one entity before/after a rename)."""
+    parts = [
+        f'label_replace(max({selector(metric, ids, inner)}), "leg", "{i}", "", "")' for i, ids in enumerate(legs)
+    ]
+    return "sum(" + " or ".join(parts) + ")"
+
+
+def renamed(legs: list[list[str]], old: str, new: str) -> list[list[str]]:
+    return [[e.removesuffix(old) + new for e in ids] for ids in legs]
+
+
 def measure(row: Row, at: float) -> None:
-    sensors = row.sensors
-    currents = [s.removesuffix("_power") + "_current" for s in sensors]
-    power = f"sum({selector('hass_sensor_power_w', sensors)})"
-    power_1m = f"sum({selector('hass_sensor_power_w', sensors, 'avg_over_time({}[1m])')})"
+    legs = row.legs
+    sensors = [e for ids in legs for e in ids]
+    current_legs = renamed(legs, "_power", "_current")
+    currents = [e for ids in current_legs for e in ids]
+    power = legs_sum("hass_sensor_power_w", legs)
+    power_1m = legs_sum("hass_sensor_power_w", legs, "avg_over_time({}[1m])")
     estimated = False
     # Current sensors are used when every power sensor with data in the window
     # has a matching one (an entity renamed in HA leaves an old, stopped pair).
@@ -127,18 +143,18 @@ def measure(row: Row, at: float) -> None:
     n_current = prom(f"count({selector('hass_sensor_current_a', currents, f'last_over_time({{}}[{WINDOW}])')})", at)
     if n_power and n_current == n_power:
         current = f"max({selector('hass_sensor_current_a', currents)})"
-        va = f"(sum({selector('hass_sensor_current_a', currents)}) * {VOLTS})"
+        va = f"({legs_sum('hass_sensor_current_a', current_legs)} * {VOLTS})"
         loaded = f"({va} > {ESTIMATE_MIN_VA})"
         avg_power = prom(f"avg_over_time(({power} and on () {loaded})[{WINDOW}:1m])", at)
         avg_va = prom(f"avg_over_time({loaded}[{WINDOW}:1m])", at)
         if avg_va and (avg_power or 0.0) < ESTIMATE_RATIO * avg_va:
             estimated = True
             power = va
-            power_1m = f"(sum({selector('hass_sensor_current_a', currents, 'avg_over_time({}[1m])')}) * {VOLTS})"
+            power_1m = f"({legs_sum('hass_sensor_current_a', current_legs, 'avg_over_time({}[1m])')} * {VOLTS})"
             row.notes.append(f"est: power reads ~0, W = A x {VOLTS:.0f} V (check CT phase)")
     else:
         # 120 V per leg; 240 V for a single sensor covering both legs (the whole-house total)
-        volts = VOLTS * 2 if row.poles == 2 and len(sensors) == 1 else VOLTS
+        volts = VOLTS * 2 if row.poles == 2 and len(legs) == 1 else VOLTS
         current = f"(max({selector('hass_sensor_power_w', sensors)}) / {volts})"
         row.notes.append("~A = W / V (no current sensor)")
 
@@ -151,10 +167,8 @@ def measure(row: Row, at: float) -> None:
     v["P95 W"] = prom(f"quantile_over_time(0.95, ({power})[{WINDOW}:1m])", at)
     v["Peak W"] = prom(f"max_over_time(({power})[{WINDOW}:15s])", at)
     if not estimated and all("emporia_energy_" in s for s in sensors):
-        avg_sensors = [s.removesuffix("_power") + "_avg_power" for s in sensors]
-        v["Device avg W"] = prom(
-            f"avg_over_time((sum({selector('hass_sensor_power_w', avg_sensors)}))[{WINDOW}:1m])", at
-        )
+        avg_legs = renamed(legs, "_power", "_avg_power")
+        v["Device avg W"] = prom(f"avg_over_time(({legs_sum('hass_sensor_power_w', avg_legs)})[{WINDOW}:1m])", at)
     v["Avg A"] = prom(f"avg_over_time(({current})[{WINDOW}:1m])", at)
     v["Peak A"] = prom(f"max_over_time(({current})[{WINDOW}:15s])", at)
     v["Sustained peak W (365d)"] = prom(f"max_over_time(({power_1m})[{PEAK_WINDOW}:1m])", at)
@@ -171,6 +185,10 @@ def sort_key(b: dict[str, Any]) -> tuple[int, int, str]:
     return PANEL_ORDER.index(b["panel"]), int(m.group(1)), m.group(2)
 
 
+def parse_sensors(value: str) -> list[list[str]]:
+    return [leg.split("|") for leg in value.split(",")]
+
+
 def build_rows() -> list[Row]:
     breakers = sorted(
         (b for b in load("breakers") if (b.get("notes") or "").strip().lower() != "empty slot"), key=sort_key
@@ -180,12 +198,12 @@ def build_rows() -> list[Row]:
     for panel in load("panels"):
         if panel["id"] == "Main" and panel.get("power_sensors"):
             rows.append(Row("Total", panel.get("main_breaker_amps"), "<b>Whole house (service)</b>",
-                            panel["power_sensors"].split(","), poles=2))
+                            parse_sensors(panel["power_sensors"]), poles=2))
     for b in breakers:
-        sensors = b["power_sensors"].split(",") if b.get("power_sensors") else []
+        legs = parse_sensors(b["power_sensors"]) if b.get("power_sensors") else []
         poles = 2 if "/" in b["circuit_id"] else 1
-        row = Row(b["circuit_id"], b.get("amps"), text[b["circuit_id"]], sensors, poles)
-        if not sensors:
+        row = Row(b["circuit_id"], b.get("amps"), text[b["circuit_id"]], legs, poles)
+        if not legs:
             row.notes.append("no sensor")
         rows.append(row)
     return rows
@@ -223,7 +241,7 @@ def write_pdf(rows: list[Row], path: Path, at: float) -> None:
         data: list[list[Any]] = [[Paragraph(c, head) for c in COLUMNS]]
         grey = {"textColor": colors.grey}
         for r in rows:
-            if not r.sensors:
+            if not r.legs:
                 body_r = ParagraphStyle("bg", parent=body, **grey)
                 num_r = ParagraphStyle("ng", parent=num, **grey)
             else:
@@ -302,7 +320,7 @@ def main() -> None:
     at = float(int(time.time()) // 60 * 60)
     rows = build_rows()
     with ThreadPoolExecutor(max_workers=4) as pool:
-        list(pool.map(lambda r: measure(r, at), [r for r in rows if r.sensors]))
+        list(pool.map(lambda r: measure(r, at), [r for r in rows if r.legs]))
     CSV_OUT.parent.mkdir(parents=True, exist_ok=True)
     write_csv(rows, CSV_OUT)
     print(f"Wrote {CSV_OUT}")
